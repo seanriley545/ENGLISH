@@ -1355,6 +1355,91 @@
         let isSavingWord = false;
         let authMode = "login";
 
+        // Default English Words is intentionally empty so every account starts clean
+        const defaultWordData = ``;
+
+        let wordPages = {};
+        let wordArrivals = {};
+        let wordBoxStates = {};
+        let wordSpellingStates = {};
+        let customWordData = "";
+        let deletedWords = [];
+
+        function createEmptyWordBank() {
+            const bank = {};
+            for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                bank[p] = [];
+            }
+            return bank;
+        }
+
+        function sanitizeWordBankObject(rawBank) {
+            const clean = {};
+            const seen = new Set();
+            for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                const list = Array.isArray(rawBank && rawBank[p]) ? rawBank[p] : [];
+                clean[p] = [];
+                list.forEach(item => {
+                    if (!item || !item.eng) return;
+                    const lower = item.eng.trim().toLowerCase();
+                    if (!lower || seen.has(lower)) return;
+                    seen.add(lower);
+                    clean[p].push({
+                        eng: item.eng.trim(),
+                        pron: (item.pron || "").trim(),
+                        mean: (item.mean || "").trim()
+                    });
+                });
+            }
+            return clean;
+        }
+
+        const BANK_DATA_VERSION = "v3_txt_files_1_to_10";
+        let wordBankPhrases = createEmptyWordBank();
+        let lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
+        let isLoadingPhraseFiles = false;
+        let wordData = "";
+
+        function resetInMemoryUserState() {
+            currentPage = 1;
+            currentPhrase = 1;
+            blurStep = 0;
+            wordPages = {};
+            wordArrivals = {};
+            wordBoxStates = {};
+            wordSpellingStates = {};
+            customWordData = "";
+            deletedWords = [];
+            wordBankPhrases = createEmptyWordBank();
+            lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
+            wordData = "";
+            if (topWordInputEl) {
+                topWordInputEl.value = "";
+            }
+        }
+
+        function clearLocalUserCache() {
+            const keysToRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (
+                    key &&
+                    (key.startsWith("english-count-") ||
+                        key === "english-word-pages" ||
+                        key === "english-word-arrivals" ||
+                        key === "english-word-box-states" ||
+                        key === "english-word-spelling-states" ||
+                        key === "english-custom-word-data" ||
+                        key === "english-deleted-words" ||
+                        key === "english-word-bank-phrases" ||
+                        key === "english-word-bank-version")
+                ) {
+                    keysToRemove.push(key);
+                }
+            }
+            keysToRemove.forEach((k) => localStorage.removeItem(k));
+        }
+
         function switchAuthMode(mode) {
             authMode = mode;
             const loginBtn = document.getElementById("tabModeLogin");
@@ -1417,6 +1502,7 @@
                 if (mainAppEl) mainAppEl.style.display = "none";
             }
         }
+
         window.addEventListener("beforeunload", () => {
             try {
                 localStorage.setItem("english-word-pages", JSON.stringify(wordPages));
@@ -1431,9 +1517,6 @@
                 }
             } catch (e) {}
         });
-
-
-        const defaultWordData = ``;
 
         /* Supports "English | Pronunciation | Meaning" or "English | Meaning" per line */
         function parseRawPhraseLines(rawText) {
@@ -1474,52 +1557,6 @@
                     return true;
                 });
         }
-
-        function createEmptyWordBank() {
-            const bank = {};
-            for (let p = 1; p <= TOTAL_PHRASES; p++) {
-                bank[p] = [];
-            }
-            return bank;
-        }
-
-        function sanitizeWordBankObject(rawBank) {
-            const clean = {};
-            const seen = new Set();
-            for (let p = 1; p <= TOTAL_PHRASES; p++) {
-                const list = Array.isArray(rawBank && rawBank[p]) ? rawBank[p] : [];
-                clean[p] = [];
-                list.forEach(item => {
-                    if (!item || !item.eng) return;
-                    const lower = item.eng.trim().toLowerCase();
-                    if (!lower || seen.has(lower)) return;
-                    seen.add(lower);
-                    clean[p].push({
-                        eng: item.eng.trim(),
-                        pron: (item.pron || "").trim(),
-                        mean: (item.mean || "").trim()
-                    });
-                });
-            }
-            return clean;
-        }
-
-        const BANK_DATA_VERSION = "v3_txt_files_1_to_10";
-
-        let storedWordBank = localStorage.getItem("english-word-bank-phrases");
-        let wordBankPhrases = storedWordBank
-            ? sanitizeWordBankObject(JSON.parse(storedWordBank))
-            : createEmptyWordBank();
-
-        let wordPages = JSON.parse(localStorage.getItem("english-word-pages") || "{}");
-        let wordArrivals = JSON.parse(localStorage.getItem("english-word-arrivals") || "{}");
-        let wordBoxStates = JSON.parse(localStorage.getItem("english-word-box-states") || "{}");
-        let wordSpellingStates = JSON.parse(localStorage.getItem("english-word-spelling-states") || "{}");
-        let customWordData = localStorage.getItem("english-custom-word-data") || "";
-        let deletedWords = JSON.parse(localStorage.getItem("english-deleted-words") || "[]");
-
-        let lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
-        let isLoadingPhraseFiles = false;
 
         function getPhraseFileUrl(phraseNum) {
             return `./Phrase ${phraseNum}.txt?t=${Date.now()}`;
@@ -1564,17 +1601,7 @@
                     renderWordBank();
 
                     if (syncCloudIfChanged && typeof window.pushUserDataToFirestore === "function") {
-                        window.pushUserDataToFirestore({
-                            wordPages,
-                            wordArrivals,
-                            wordBoxStates,
-                            wordSpellingStates,
-                            customWordData,
-                            deletedWords,
-                            wordBankPhrases,
-                            bankDataVersion: BANK_DATA_VERSION,
-                            counts: getAllCountsMap()
-                        });
+                        window.pushUserDataToFirestore(buildCurrentSyncPayload());
                     }
                 }
             } finally {
@@ -1583,11 +1610,17 @@
         }
 
         window.addEventListener("focus", () => {
-            loadAllPhraseTextFiles(true);
+            if (typeof window.hasActiveUser === "function" && window.hasActiveUser()) {
+                loadAllPhraseTextFiles(true);
+            }
         });
 
         setInterval(() => {
-            if (document.visibilityState === "visible") {
+            if (
+                document.visibilityState === "visible" &&
+                typeof window.hasActiveUser === "function" &&
+                window.hasActiveUser()
+            ) {
                 loadAllPhraseTextFiles(false);
             }
         }, 4000);
@@ -1726,12 +1759,10 @@
             return lines.join("\n");
         }
 
-        let wordData = getCombinedWordData();
         const wordList = document.getElementById("wordList");
         let currentAudio = null;
         let currentMeaningAudio = null;
         let activeLoopId = null;
-        const audioExistenceCache = {};
 
         /* ================= DUPLICATE CHECK HELPERS ================= */
         function findWordLocationInMainPages(wordLower) {
@@ -1779,6 +1810,9 @@
                     localStorage.setItem("english-word-bank-phrases", JSON.stringify(wordBankPhrases));
                     if (currentPhrase === phraseNum) {
                         renderWordBank();
+                    }
+                    if (typeof window.pushUserDataToFirestore === "function") {
+                        window.pushUserDataToFirestore(buildCurrentSyncPayload());
                     }
                 }
             });
@@ -1877,10 +1911,11 @@
             customLines.push(formattedLine);
             customWordData = customLines.join("\n");
 
+            // Save under current logged-in user's state for English Words (Page 1)
             wordPages[engLower] = 1;
             delete wordArrivals[engLower];
 
-            persistAllState(true);
+            persistAllState(true, true);
 
             wordData = getCombinedWordData();
             if (currentPage !== 1) {
@@ -1928,7 +1963,7 @@
                 }
             }
 
-            persistAllState(true);
+            persistAllState(true, true);
 
             wordData = getCombinedWordData();
             processGroups();
@@ -2009,7 +2044,7 @@
                 delete wordArrivals[lowerWord];
             }
 
-            persistAllState(true);
+            persistAllState(true, true);
             processGroups();
             applySearchFilter();
             renderWordBank();
@@ -2040,14 +2075,14 @@
             const arr = getWordBoxArray(wordName, pageNum, boxCount);
             arr[boxIndex] = (arr[boxIndex] + 1) % 3;
             wordBoxStates[key] = arr;
-            persistAllState(true);
+            persistAllState(true, false);
             renderWords();
         }
 
         function resetWordMeaningBoxes(wordName, pageNum) {
             const key = `${pageNum}:${wordName.toLowerCase()}`;
             delete wordBoxStates[key];
-            persistAllState(true);
+            persistAllState(true, false);
             renderWords();
         }
 
@@ -2115,7 +2150,7 @@
             const isCorrect = isMeaningMatch(cleanTyped, expectedMeaning);
             arr[targetIdx] = isCorrect ? 1 : 2;
             wordBoxStates[key] = arr;
-            persistAllState(true);
+            persistAllState(true, false);
 
             renderWords({
                 wordLower: wordName.toLowerCase(),
@@ -2136,14 +2171,14 @@
             const arr = getWordSpellingBoxArray(wordName, pageNum, boxCount);
             arr[boxIndex] = (arr[boxIndex] + 1) % 3;
             wordSpellingStates[key] = arr;
-            persistAllState(true);
+            persistAllState(true, false);
             renderWords();
         }
 
         function resetWordSpellingBoxes(wordName, pageNum) {
             const key = `${pageNum}:${wordName.toLowerCase()}`;
             delete wordSpellingStates[key];
-            persistAllState(true);
+            persistAllState(true, false);
             renderWords();
         }
 
@@ -2162,7 +2197,7 @@
             const isCorrect = cleanTyped.toLowerCase() === wordName.trim().toLowerCase();
             arr[targetIdx] = isCorrect ? 1 : 2;
             wordSpellingStates[key] = arr;
-            persistAllState(true);
+            persistAllState(true, false);
 
             renderWords({
                 wordLower: wordName.toLowerCase(),
@@ -2186,7 +2221,7 @@
                 }
             });
 
-            persistAllState(true);
+            persistAllState(true, false);
             renderWords();
         }
 
@@ -2270,7 +2305,7 @@
                     delete wordArrivals[engLower];
                 }
 
-                persistAllState(true);
+                persistAllState(true, true);
 
                 wordData = getCombinedWordData();
                 processGroups();
@@ -2299,7 +2334,7 @@
             });
             customWordData = customLines.join("\n");
 
-            persistAllState(true);
+            persistAllState(true, true);
 
             wordData = getCombinedWordData();
             processGroups();
@@ -2318,7 +2353,7 @@
                 .trim()
                 .split("\n")
                 .filter(line => line.trim() !== "" && !line.trim().startsWith("|"))
-                .map((line, index) => {
+                .map((line) => {
                     return {
                         text: line.trim(),
                         id: "word-" + encodeURIComponent(line.split("|")[0].trim().toLowerCase())
@@ -2333,8 +2368,6 @@
 
             originalGroups = [...groups];
         }
-
-        processGroups();
 
         const topWordInputEl = document.getElementById("topWordInput");
 
@@ -2379,17 +2412,7 @@
                 countElement.textContent = count + " বার";
             }
             if (typeof window.pushUserDataToFirestore === "function") {
-                window.pushUserDataToFirestore({
-                    wordPages,
-                    wordArrivals,
-                    wordBoxStates,
-                    wordSpellingStates,
-                    customWordData,
-                    deletedWords,
-                    wordBankPhrases,
-                    bankDataVersion: BANK_DATA_VERSION,
-                    counts: getAllCountsMap()
-                });
+                window.pushUserDataToFirestore(buildCurrentSyncPayload());
             }
         }
 
@@ -2400,17 +2423,7 @@
                 countElement.textContent = "0 বার";
             }
             if (typeof window.pushUserDataToFirestore === "function") {
-                window.pushUserDataToFirestore({
-                    wordPages,
-                    wordArrivals,
-                    wordBoxStates,
-                    wordSpellingStates,
-                    customWordData,
-                    deletedWords,
-                    wordBankPhrases,
-                    bankDataVersion: BANK_DATA_VERSION,
-                    counts: getAllCountsMap()
-                });
+                window.pushUserDataToFirestore(buildCurrentSyncPayload());
             }
         }
 
@@ -2423,17 +2436,7 @@
             }
             renderWords();
             if (typeof window.pushUserDataToFirestore === "function") {
-                window.pushUserDataToFirestore({
-                    wordPages,
-                    wordArrivals,
-                    wordBoxStates,
-                    wordSpellingStates,
-                    customWordData,
-                    deletedWords,
-                    wordBankPhrases,
-                    bankDataVersion: BANK_DATA_VERSION,
-                    counts: {}
-                });
+                window.pushUserDataToFirestore(buildCurrentSyncPayload());
             }
         }
 
@@ -3027,11 +3030,17 @@
             });
         }
 
-        updateTopTabsHighlight();
-        renderWords();
-        renderPhraseTabs();
-        renderWordBank();
-        loadAllPhraseTextFiles(false);
+        function refreshFullAppUI() {
+            wordData = getCombinedWordData();
+            updateTopTabsHighlight();
+            document.getElementById("pageTitle").textContent = PAGE_TITLES[currentPage] || "English Words";
+            processGroups();
+            applySearchFilter();
+            renderPhraseTabs();
+            renderWordBank();
+        }
+
+        refreshFullAppUI();
 
     </script>
 
@@ -3069,6 +3078,10 @@
 
         let currentUser = null;
         let syncTimer = null;
+
+        window.hasActiveUser = function () {
+            return Boolean(currentUser && currentUser.uid);
+        };
 
         const landingStatusEl = document.getElementById("landingStatusText");
 
@@ -3125,6 +3138,9 @@
         };
 
         window.handleLogout = async function () {
+            clearTimeout(syncTimer);
+            clearLocalUserCache();
+            resetInMemoryUserState();
             await signOut(auth);
         };
 
@@ -3137,8 +3153,10 @@
             }
         }
 
-        async function writePayloadToCloud(payload) {
-            if (!currentUser) {
+        async function writePayloadToCloud(payload, targetUid = null) {
+            const activeUid = targetUid || (currentUser && currentUser.uid);
+            const activeEmail = currentUser && currentUser.uid === activeUid ? (currentUser.email || "") : "";
+            if (!activeUid) {
                 setCloudBadge("Cloud: Not Logged In", "#f8d7da", "#721c24");
                 return;
             }
@@ -3168,10 +3186,10 @@
                     }
                     return out;
                 };
-                const userDocRef = doc(db, "user_vocab_data", currentUser.uid);
+                const userDocRef = doc(db, "user_vocab_data", activeUid);
                 await setDoc(userDocRef, {
-                    uid: currentUser.uid,
-                    email: currentUser.email || "",
+                    uid: activeUid,
+                    email: activeEmail,
                     wordPages: cleanMap(payload.wordPages),
                     wordArrivals: cleanMap(payload.wordArrivals),
                     wordBoxStates: cleanMap(payload.wordBoxStates),
@@ -3183,7 +3201,9 @@
                     counts: cleanMap(payload.counts),
                     updatedAt: new Date().toISOString()
                 }, { merge: true });
-                setCloudBadge("Cloud: Saved ✓", "#d4edda", "#155724");
+                if (currentUser && currentUser.uid === activeUid) {
+                    setCloudBadge("Cloud: Saved ✓", "#d4edda", "#155724");
+                }
             } catch (err) {
                 console.error("Firestore save error:", err);
                 setCloudBadge("Cloud Error: " + (err.code || err.message), "#f8d7da", "#721c24");
@@ -3191,32 +3211,33 @@
         }
 
         window.pushUserDataToFirestore = function (payload) {
-            if (!currentUser) return;
+            if (!currentUser || !currentUser.uid) return;
+            const uidAtSchedule = currentUser.uid;
             clearTimeout(syncTimer);
             syncTimer = setTimeout(() => {
-                writePayloadToCloud(payload);
+                if (currentUser && currentUser.uid === uidAtSchedule) {
+                    writePayloadToCloud(payload, uidAtSchedule);
+                }
             }, 400);
         };
 
         window.syncNowToCloud = async function () {
-            if (!currentUser) return;
-            await writePayloadToCloud({
-                wordPages,
-                wordArrivals,
-                wordBoxStates,
-                wordSpellingStates,
-                customWordData,
-                deletedWords,
-                wordBankPhrases,
-                bankDataVersion: BANK_DATA_VERSION,
-                counts: getAllCountsMap()
-            });
+            if (!currentUser || !currentUser.uid) return;
+            await writePayloadToCloud(buildCurrentSyncPayload(), currentUser.uid);
         };
 
         async function loadUserDataFromCloud(user) {
+            const targetUid = user.uid;
+            clearLocalUserCache();
+            resetInMemoryUserState();
+            refreshFullAppUI();
+
             try {
-                const userDocRef = doc(db, "user_vocab_data", user.uid);
+                setCloudBadge("Cloud: Loading...", "#fff3cd", "#856404");
+                const userDocRef = doc(db, "user_vocab_data", targetUid);
                 const snap = await getDoc(userDocRef);
+
+                if (!currentUser || currentUser.uid !== targetUid) return;
 
                 if (snap.exists()) {
                     const data = snap.data();
@@ -3238,36 +3259,31 @@
                         if (hasAnyCloudBankWords) {
                             wordBankPhrases = cloudBank;
                             lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
-                            localStorage.setItem("english-word-bank-phrases", JSON.stringify(wordBankPhrases));
                         }
                     }
-
-                    localStorage.setItem("english-word-pages", JSON.stringify(wordPages));
-                    localStorage.setItem("english-word-arrivals", JSON.stringify(wordArrivals));
-                    localStorage.setItem("english-word-box-states", JSON.stringify(wordBoxStates));
-                    localStorage.setItem("english-word-spelling-states", JSON.stringify(wordSpellingStates));
-                    localStorage.setItem("english-custom-word-data", customWordData);
-                    localStorage.setItem("english-deleted-words", JSON.stringify(deletedWords));
 
                     if (data.counts && typeof data.counts === "object") {
                         applyCountsMap(data.counts);
                     }
 
-                    wordData = getCombinedWordData();
-                    updateTopTabsHighlight();
-                    processGroups();
-                    applySearchFilter();
-                    renderPhraseTabs();
-                    renderWordBank();
+                    persistAllState(false, false);
+                    refreshFullAppUI();
+                    setCloudBadge("Cloud: Synced ✓", "#d4edda", "#155724");
                     await loadAllPhraseTextFiles(true);
                 } else {
+                    // New account starts with completely empty English Words
+                    customWordData = "";
+                    wordPages = {};
+                    wordArrivals = {};
+                    wordBoxStates = {};
+                    wordSpellingStates = {};
+                    deletedWords = [];
+                    persistAllState(false, false);
+                    refreshFullAppUI();
                     await loadAllPhraseTextFiles(false);
-                    await writePayloadToCloud(buildCurrentSyncPayload());
-                    updateTopTabsHighlight();
-                    processGroups();
-                    applySearchFilter();
-                    renderPhraseTabs();
-                    renderWordBank();
+                    if (currentUser && currentUser.uid === targetUid) {
+                        await writePayloadToCloud(buildCurrentSyncPayload(), targetUid);
+                    }
                 }
             } catch (err) {
                 console.error("Firestore load error:", err);
@@ -3280,13 +3296,17 @@
         }
 
         onAuthStateChanged(auth, async (user) => {
-            currentUser = user;
             if (user) {
+                currentUser = user;
                 setAppLoggedInView(true);
                 setLandingStatus("");
                 await loadUserDataFromCloud(user);
             } else {
                 currentUser = null;
+                clearTimeout(syncTimer);
+                clearLocalUserCache();
+                resetInMemoryUserState();
+                refreshFullAppUI();
                 setAppLoggedInView(false);
             }
         });
