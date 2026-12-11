@@ -1316,7 +1316,7 @@
         const TOTAL_PHRASES = 10;
         const DAY_MS = 24 * 60 * 60 * 1000;
         const YELLOW_CYCLE_DAYS = 7;
-        const STORAGE_SCHEMA_VERSION = "v4_per_account_strict";
+        const STORAGE_SCHEMA_VERSION = "v5_pinned_until_back_arrow";
 
         const TAB_SCHEDULE_CONFIG = {
             2: { startDate: new Date(2026, 11, 8), stepDays: 1 },
@@ -1397,7 +1397,7 @@
             return clean;
         }
 
-        const BANK_DATA_VERSION = "v4_txt_files_1_to_10";
+        const BANK_DATA_VERSION = "v5_txt_files_1_to_10";
         let wordBankPhrases = createEmptyWordBank();
         let lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
         let isLoadingPhraseFiles = false;
@@ -1408,6 +1408,17 @@
 
         function getAccountStorageKey(uid) {
             return `english_vocab_account_${uid}`;
+        }
+
+        function clearAllCountKeysFromLocalStorage() {
+            const countKeys = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith("english-count-")) {
+                    countKeys.push(k);
+                }
+            }
+            countKeys.forEach(k => localStorage.removeItem(k));
         }
 
         function resetInMemoryUserState() {
@@ -1427,17 +1438,6 @@
                 topWordInputEl.value = "";
             }
             clearAllCountKeysFromLocalStorage();
-        }
-
-        function clearAllCountKeysFromLocalStorage() {
-            const countKeys = [];
-            for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (k && k.startsWith("english-count-")) {
-                    countKeys.push(k);
-                }
-            }
-            countKeys.forEach(k => localStorage.removeItem(k));
         }
 
         function writeAccountLocalSnapshot(uid, payload) {
@@ -1540,7 +1540,7 @@
                 const snap = buildCurrentSyncPayload();
                 writeAccountLocalSnapshot(activeAccountUid, snap);
                 if (typeof window.syncNowToCloud === "function") {
-                    window.syncNowToCloud();
+                    window.syncNowToCloud(activeAccountUid);
                 }
             } catch (e) {}
         });
@@ -1600,6 +1600,7 @@
             }
         }
 
+        // Only updates the right-side dictionary source bank; never alters words already moved to English Words
         async function loadAllPhraseTextFiles(syncCloudIfChanged = false) {
             if (!activeAccountUid || isCloudHydrating || isLoadingPhraseFiles) return;
             const boundUid = activeAccountUid;
@@ -1654,7 +1655,7 @@
             ) {
                 loadAllPhraseTextFiles(false);
             }
-        }, 5000);
+        }, 6000);
 
         function getAllCountsMap() {
             const counts = {};
@@ -1907,6 +1908,7 @@
             });
         }
 
+        // Words added from Dictionary stay permanently in the user's English Words until returned via ←
         function sendBankWordToMainPage(item, btnEl, cardEl) {
             if (!activeAccountUid) return;
             if (btnEl && btnEl.dataset.adding === "1") return;
@@ -1961,6 +1963,7 @@
             }, 340);
         }
 
+        // Only triggered when the user clicks the back arrow (←) on a word in English Words
         function returnWordToDictionary(wordName) {
             if (!activeAccountUid) return;
             stopSingleWordLoop();
