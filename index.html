@@ -3144,19 +3144,43 @@
             }
             try {
                 setCloudBadge("Cloud: Saving...", "#fff3cd", "#856404");
+                const cleanMap = (obj) => {
+                    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return {};
+                    const out = {};
+                    for (const [k, v] of Object.entries(obj)) {
+                        const cleanKey = String(k || "").trim();
+                        if (!cleanKey || v === undefined) continue;
+                        out[cleanKey] = v;
+                    }
+                    return out;
+                };
+                const cleanBank = (bankObj) => {
+                    const out = {};
+                    for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                        const arr = Array.isArray(bankObj && bankObj[p]) ? bankObj[p] : [];
+                        out[String(p)] = arr
+                            .filter(it => it && typeof it.eng === "string" && it.eng.trim() !== "")
+                            .map(it => ({
+                                eng: String(it.eng || "").trim(),
+                                pron: String(it.pron || "").trim(),
+                                mean: String(it.mean || "").trim()
+                            }));
+                    }
+                    return out;
+                };
                 const userDocRef = doc(db, "user_vocab_data", currentUser.uid);
                 await setDoc(userDocRef, {
                     uid: currentUser.uid,
                     email: currentUser.email || "",
-                    wordPages: payload.wordPages || {},
-                    wordArrivals: payload.wordArrivals || {},
-                    wordBoxStates: payload.wordBoxStates || {},
-                    wordSpellingStates: payload.wordSpellingStates || {},
-                    customWordData: payload.customWordData || "",
-                    deletedWords: payload.deletedWords || [],
-                    wordBankPhrases: payload.wordBankPhrases || wordBankPhrases,
-                    bankDataVersion: BANK_DATA_VERSION,
-                    counts: payload.counts || {},
+                    wordPages: cleanMap(payload.wordPages),
+                    wordArrivals: cleanMap(payload.wordArrivals),
+                    wordBoxStates: cleanMap(payload.wordBoxStates),
+                    wordSpellingStates: cleanMap(payload.wordSpellingStates),
+                    customWordData: String(payload.customWordData || ""),
+                    deletedWords: Array.isArray(payload.deletedWords) ? payload.deletedWords.map(w => String(w || "").trim()).filter(Boolean) : [],
+                    wordBankPhrases: cleanBank(payload.wordBankPhrases || wordBankPhrases),
+                    bankDataVersion: String(BANK_DATA_VERSION || "v3_txt_files_1_to_10"),
+                    counts: cleanMap(payload.counts),
                     updatedAt: new Date().toISOString()
                 }, { merge: true });
                 setCloudBadge("Cloud: Saved ✓", "#d4edda", "#155724");
