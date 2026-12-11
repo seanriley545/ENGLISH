@@ -1319,6 +1319,23 @@
         const YELLOW_CYCLE_DAYS = 7;
         const STORAGE_SCHEMA_VERSION = "v7_firestore_size_safe_and_pinned";
 
+        function formatEnglishCapitalized(text) {
+            return String(text || "")
+                .trim()
+                .replace(/\s+/g, " ")
+                .replace(/[A-Za-z]+/g, (word) => {
+                    return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+                });
+        }
+
+        function normalizeWordLineCase(line) {
+            const raw = String(line || "").trim();
+            if (!raw || raw.startsWith("|") || !raw.includes("|")) return raw;
+            const parts = raw.split("|");
+            const formattedEng = formatEnglishCapitalized(parts[0] || "");
+            return [formattedEng, ...parts.slice(1).map(p => p.trim())].join(" | ");
+        }
+
         const TAB_SCHEDULE_CONFIG = {
             2: { startDate: new Date(2026, 11, 8), stepDays: 1 },
             3: { startDate: new Date(2026, 11, 8), stepDays: 2 },
@@ -1388,11 +1405,12 @@
                 clean[p] = [];
                 list.forEach(item => {
                     if (!item || !item.eng) return;
-                    const lower = item.eng.trim().toLowerCase();
+                    const formattedEng = formatEnglishCapitalized(item.eng);
+                    const lower = formattedEng.toLowerCase();
                     if (!lower || seen.has(lower)) return;
                     seen.add(lower);
                     clean[p].push({
-                        eng: item.eng.trim(),
+                        eng: formattedEng,
                         pron: (item.pron || "").trim(),
                         mean: (item.mean || "").trim()
                     });
@@ -1567,17 +1585,18 @@
                         return null;
                     }
 
+                    const cleanEng = formatEnglishCapitalized(parts[0] || "");
                     if (parts.length >= 3) {
                         return {
-                            eng: parts[0] || "",
-                            pron: parts[1] || "",
+                            eng: cleanEng,
+                            pron: (parts[1] || "").trim(),
                             mean: parts.slice(2).join(" | ").trim()
                         };
                     }
                     return {
-                        eng: parts[0] || "",
+                        eng: cleanEng,
                         pron: "",
-                        mean: parts[1] || ""
+                        mean: (parts[1] || "").trim()
                     };
                 })
                 .filter(item => {
@@ -1770,7 +1789,7 @@
             let combined = (defaultWordData.trim() ? defaultWordData.trim() + "\n" : "") + customWordData.trim();
             let lines = combined
                 .split("\n")
-                .map(l => l.trim())
+                .map(l => normalizeWordLineCase(l))
                 .filter(l => l !== "" && !l.startsWith("|") && l.includes("|"));
 
             if (deletedWords.length > 0) {
@@ -1881,6 +1900,7 @@
             }
 
             visibleWords.forEach((item, index) => {
+                const displayEng = formatEnglishCapitalized(item.eng);
                 const card = document.createElement("div");
                 card.className = "bank-word-card";
 
@@ -1889,7 +1909,7 @@
 
                 const topLine = document.createElement("div");
                 topLine.className = "bank-word-top";
-                topLine.innerHTML = `${index + 1}. ${escapeHTML(item.eng)} ${item.pron ? `<span class="bank-word-pron">(${escapeHTML(item.pron)})</span>` : ""}`;
+                topLine.innerHTML = `${index + 1}. ${escapeHTML(displayEng)} ${item.pron ? `<span class="bank-word-pron">(${escapeHTML(item.pron)})</span>` : ""}`;
 
                 const meanLine = document.createElement("div");
                 meanLine.className = "bank-word-meaning";
@@ -1903,7 +1923,7 @@
                 actionBtn.className = "bank-send-btn";
                 actionBtn.textContent = "+ Add";
                 actionBtn.title = "মেইন English Words পেজে পাঠান";
-                actionBtn.onclick = () => sendBankWordToMainPage(item, actionBtn, card);
+                actionBtn.onclick = () => sendBankWordToMainPage({ ...item, eng: displayEng }, actionBtn, card);
 
                 card.appendChild(infoDiv);
                 card.appendChild(actionBtn);
@@ -1916,7 +1936,7 @@
             if (btnEl && btnEl.dataset.adding === "1") return;
             if (btnEl) btnEl.dataset.adding = "1";
 
-            const eng = item.eng.trim();
+            const eng = formatEnglishCapitalized(item.eng);
             const pron = (item.pron || "").trim();
             const mean = (item.mean || "").trim();
             const engLower = eng.toLowerCase();
@@ -1941,7 +1961,7 @@
             const formattedLine = `${eng} | ${pron} | ${mean}`;
             const customLines = customWordData
                 .split("\n")
-                .map(l => l.trim())
+                .map(l => normalizeWordLineCase(l))
                 .filter(l => l !== "" && l.split("|")[0].trim().toLowerCase() !== engLower);
 
             customLines.push(formattedLine);
@@ -1968,7 +1988,8 @@
         function returnWordToDictionary(wordName) {
             if (!activeAccountUid) return;
             stopSingleWordLoop();
-            const lowerWord = wordName.toLowerCase();
+            const cleanWord = formatEnglishCapitalized(wordName);
+            const lowerWord = cleanWord.toLowerCase();
 
             clearWordPageExamData(lowerWord, 1);
             delete wordPages[lowerWord];
@@ -1976,7 +1997,7 @@
 
             const customLines = customWordData
                 .split("\n")
-                .map(l => l.trim())
+                .map(l => normalizeWordLineCase(l))
                 .filter(l => l !== "" && l.split("|")[0].trim().toLowerCase() !== lowerWord);
             customWordData = customLines.join("\n");
 
@@ -1991,7 +2012,7 @@
                     const parts = rawLine.split("|");
                     if (!Array.isArray(wordBankPhrases[1])) wordBankPhrases[1] = [];
                     wordBankPhrases[1].unshift({
-                        eng: (parts[0] || "").trim(),
+                        eng: formatEnglishCapitalized(parts[0] || ""),
                         pron: (parts[1] || "").trim(),
                         mean: (parts[2] || "").trim()
                     });
@@ -2304,7 +2325,7 @@
                 const pronInput = document.getElementById("newPronunciation");
                 const meanInput = document.getElementById("newMeaning");
 
-                const eng = engInput.value.trim();
+                const eng = formatEnglishCapitalized(engInput.value);
                 const pron = pronInput.value.trim();
                 const mean = meanInput.value.trim();
 
@@ -2333,7 +2354,7 @@
 
                 const customLines = customWordData
                     .split("\n")
-                    .map(l => l.trim())
+                    .map(l => normalizeWordLineCase(l))
                     .filter(l => l !== "" && l.split("|")[0].trim().toLowerCase() !== engLower);
 
                 customLines.push(formattedLine);
@@ -2394,6 +2415,7 @@
             let allGroups = wordData
                 .trim()
                 .split("\n")
+                .map(line => normalizeWordLineCase(line))
                 .filter(line => line.trim() !== "" && !line.trim().startsWith("|"))
                 .map((line) => {
                     return {
@@ -2485,11 +2507,11 @@
         }
 
         function createAudioFileName(text) {
-            return String(text || "").trim() + ".mp3";
+            return formatEnglishCapitalized(text) + ".mp3";
         }
 
         function createBanglaMeaningAudioFileName(englishWord) {
-            const cleanEng = String(englishWord || "").trim();
+            const cleanEng = formatEnglishCapitalized(englishWord);
             if (!cleanEng) return "";
             return cleanEng.toUpperCase() + "-bn.mp3";
         }
@@ -2503,10 +2525,11 @@
 
             if (isBanglaMeaning && englishWord) {
                 const rawEng = String(englishWord).trim();
+                const capEng = formatEnglishCapitalized(rawEng);
                 const bnVariants = [
                     rawEng.toUpperCase() + "-bn.mp3",
                     rawEng.toLowerCase() + "-bn.mp3",
-                    (rawEng.charAt(0).toUpperCase() + rawEng.slice(1).toLowerCase()) + "-bn.mp3",
+                    capEng + "-bn.mp3",
                     rawEng + "-bn.mp3"
                 ];
                 bnVariants.forEach(v => {
@@ -2539,11 +2562,12 @@
                 ];
                 variants = rawList.map(b => b.trim() + ext);
             } else {
+                const capBase = formatEnglishCapitalized(baseName);
                 variants = [
+                    capBase + ext,
                     cleanName,
                     baseName + ext,
                     baseName.toLowerCase() + ext,
-                    baseName.charAt(0).toUpperCase() + baseName.slice(1).toLowerCase() + ext,
                     baseName.toUpperCase() + ext
                 ];
             }
@@ -2788,13 +2812,13 @@
                 groupElement.className = "word-group";
                 
                 const mainParts = group.text.split("|");
-                const mainWord = mainParts[0].trim();
+                const mainWord = formatEnglishCapitalized(mainParts[0] || "");
                 const lowerMainWord = mainWord.toLowerCase();
                 groupElement.dataset.wordName = mainWord;
 
                 const mainPronunciation = mainParts[1] ? mainParts[1].trim() : "";
                 const mainMeaning = mainParts[2] ? mainParts[2].trim() : "";
-                const mainId = group.id;
+                const mainId = "word-" + encodeURIComponent(lowerMainWord);
 
                 mainWordNumber++;
 
@@ -3189,7 +3213,9 @@
             wordArrivals = (d.wordArrivals && typeof d.wordArrivals === "object") ? { ...d.wordArrivals } : {};
             wordBoxStates = (d.wordBoxStates && typeof d.wordBoxStates === "object") ? { ...d.wordBoxStates } : {};
             wordSpellingStates = (d.wordSpellingStates && typeof d.wordSpellingStates === "object") ? { ...d.wordSpellingStates } : {};
-            customWordData = typeof d.customWordData === "string" ? d.customWordData : "";
+            customWordData = typeof d.customWordData === "string"
+                ? d.customWordData.split("\n").map(l => normalizeWordLineCase(l)).join("\n")
+                : "";
             deletedWords = Array.isArray(d.deletedWords) ? [...d.deletedWords] : [];
 
             const sanitizedBank = sanitizeWordBankObject(d.wordBankPhrases);
