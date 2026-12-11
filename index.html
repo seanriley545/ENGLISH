@@ -1427,9 +1427,17 @@
                 .replace(/^\uFEFF/, "")
                 .split(/\r?\n/)
                 .map(line => line.trim())
-                .filter(line => line && !line.startsWith("#") && line.includes("|"))
+                .filter(line => line && !line.startsWith("#"))
                 .map(line => {
-                    const parts = line.split("|").map(p => p.trim());
+                    let parts = [];
+                    if (line.includes("|")) {
+                        parts = line.split("|").map(p => p.trim());
+                    } else if (line.includes(" - ")) {
+                        parts = line.split(" - ").map(p => p.trim());
+                    } else {
+                        return null;
+                    }
+
                     if (parts.length >= 3) {
                         return {
                             eng: parts[0] || "",
@@ -1444,7 +1452,7 @@
                     };
                 })
                 .filter(item => {
-                    if (!item.eng) return false;
+                    if (!item || !item.eng || !item.mean) return false;
                     const lower = item.eng.toLowerCase();
                     if (seen.has(lower)) return false;
                     seen.add(lower);
@@ -2404,11 +2412,99 @@
         }
 
         function createAudioFileName(text) {
-            return text.trim() + ".mp3";
+            return String(text || "").trim() + ".mp3";
         }
 
-        function getAudioURL(fileName) {
-            return "audio/" + encodeURIComponent(fileName);
+        function getAudioCandidateURLs(fileName) {
+            const cleanName = String(fileName || "").trim();
+            if (!cleanName) return [];
+
+            const dotIdx = cleanName.lastIndexOf(".");
+            const baseName = (dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName).trim();
+            const ext = dotIdx > 0 ? cleanName.slice(dotIdx).toLowerCase() : ".mp3";
+
+            const hasNonAscii = /[^\u0000-\u007F]/.test(baseName);
+            let variants = [];
+
+            if (hasNonAscii) {
+                const altWao1 = baseName.replace(/ওয়া/g, "ওয়া");
+                const altWao2 = baseName.replace(/ওয়া/g, "ওয়া");
+                const rawList = [
+                    baseName,
+                    baseName.normalize("NFC"),
+                    baseName.normalize("NFD"),
+                    altWao1,
+                    altWao1.normalize("NFC"),
+                    altWao1.normalize("NFD"),
+                    altWao2,
+                    altWao2.normalize("NFC"),
+                    altWao2.normalize("NFD")
+                ];
+                variants = rawList.map(b => b.trim() + ext);
+            } else {
+                variants = [
+                    cleanName,
+                    baseName + ext,
+                    baseName.toLowerCase() + ext,
+                    baseName.charAt(0).toUpperCase() + baseName.slice(1).toLowerCase() + ext,
+                    baseName.toUpperCase() + ext
+                ];
+            }
+
+            const uniqueVariants = Array.from(new Set(variants.filter(Boolean)));
+            return uniqueVariants.map(v => "audio/" + encodeURIComponent(v));
+        }
+
+        function playAudioFromCandidates(candidates, onEndedCallback = null, onFailCallback = null) {
+            if (!Array.isArray(candidates) || candidates.length === 0) {
+                if (typeof onFailCallback === "function") onFailCallback();
+                return null;
+            }
+
+            let idx = 0;
+            let activeEl = null;
+
+            function attemptNext() {
+                if (idx >= candidates.length) {
+                    if (typeof onFailCallback === "function") onFailCallback();
+                    return;
+                }
+
+                const url = candidates[idx++];
+                const audio = new Audio(url);
+                activeEl = audio;
+
+                let moved = false;
+                const goNext = () => {
+                    if (moved) return;
+                    moved = true;
+                    attemptNext();
+                };
+
+                audio.onerror = goNext;
+                audio.onended = () => {
+                    if (typeof onEndedCallback === "function") {
+                        onEndedCallback(audio);
+                    }
+                };
+
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === "function") {
+                    playPromise.catch(() => {
+                        goNext();
+                    });
+                }
+            }
+
+            attemptNext();
+            return {
+                pause: () => {
+                    if (activeEl) {
+                        activeEl.pause();
+                        activeEl.currentTime = 0;
+                    }
+                }
+            };
         }
 
         function escapeHTML(text) {
@@ -2420,47 +2516,15 @@
                 .replace(/'/g, "&#039;");
         }
 
-        function checkAudioExists(fileName) {
-            if (Object.prototype.hasOwnProperty.call(audioExistenceCache, fileName)) {
-                return Promise.resolve(audioExistenceCache[fileName]);
-            }
-            return new Promise(function(resolve) {
-                const audio = new Audio();
-                const url = getAudioURL(fileName);
-                let finished = false;
-                const timer = setTimeout(function() { done(false); }, 5000);
-
-                function done(exists) {
-                    if (finished) return;
-                    finished = true;
-                    clearTimeout(timer);
-                    audio.oncanplaythrough = null;
-                    audio.onloadedmetadata = null;
-                    audio.onerror = null;
-                    audio.onabort = null;
-                    audio.src = "";
-                    audioExistenceCache[fileName] = exists;
-                    resolve(exists);
-                }
-
-                audio.preload = "metadata";
-                audio.onloadedmetadata = function() { done(true); };
-                audio.oncanplaythrough = function() { done(true); };
-                audio.onerror = function() { done(false); };
-                audio.onabort = function() { done(false); };
-                audio.src = url;
-                audio.load();
-            });
-        }
-
         function playMeaningAudio(fileName) {
             if (currentMeaningAudio) {
                 currentMeaningAudio.pause();
                 currentMeaningAudio = null;
             }
-            const audio = new Audio(getAudioURL(fileName));
-            currentMeaningAudio = audio;
-            audio.play().catch(function() {});
+            const candidates = getAudioCandidateURLs(fileName);
+            if (candidates.length === 0) return;
+
+            currentMeaningAudio = playAudioFromCandidates(candidates, null, null);
         }
 
         function startSingleWordLoop(englishFile, meaningFile, id) {
@@ -2483,47 +2547,58 @@
         function playLoopSequence(englishFile, meaningFile, id) {
             if (activeLoopId !== id) return;
 
-            const engAudio = new Audio(getAudioURL(englishFile));
-            currentAudio = engAudio;
+            const engCandidates = getAudioCandidateURLs(englishFile);
+            if (engCandidates.length === 0) {
+                stopSingleWordLoop();
+                return;
+            }
 
-            engAudio.play().then(() => {
-                engAudio.onended = function() {
-                    if (activeLoopId !== id) return;
-                    const meanAudio = new Audio(getAudioURL(meaningFile));
-                    currentAudio = meanAudio;
+            const playMeaningPart = () => {
+                if (activeLoopId !== id) return;
 
-                    meanAudio.play().then(() => {
-                        meanAudio.onended = function() {
-                            if (activeLoopId === id) {
-                                increaseCount(id);
-                                playLoopSequence(englishFile, meaningFile, id);
-                            }
-                        };
-                    }).catch(() => {
+                const meanCandidates = meaningFile ? getAudioCandidateURLs(meaningFile) : [];
+                if (meanCandidates.length === 0) {
+                    if (activeLoopId === id) {
+                        increaseCount(id);
+                        playLoopSequence(englishFile, meaningFile, id);
+                    }
+                    return;
+                }
+
+                currentAudio = playAudioFromCandidates(
+                    meanCandidates,
+                    () => {
                         if (activeLoopId === id) {
                             increaseCount(id);
                             playLoopSequence(englishFile, meaningFile, id);
                         }
-                    });
-                };
-            }).catch(() => {
-                if (activeLoopId === id) {
-                    setTimeout(() => playLoopSequence(englishFile, meaningFile, id), 1000);
+                    },
+                    () => {
+                        if (activeLoopId === id) {
+                            increaseCount(id);
+                            playLoopSequence(englishFile, meaningFile, id);
+                        }
+                    }
+                );
+            };
+
+            currentAudio = playAudioFromCandidates(
+                engCandidates,
+                playMeaningPart,
+                () => {
+                    if (activeLoopId === id) {
+                        stopSingleWordLoop();
+                    }
                 }
-            });
+            );
         }
 
         function setupMainMeaningAudio(meaningElement, meaningAudioFile) {
-            checkAudioExists(meaningAudioFile).then(function(exists) {
-                if (exists) {
-                    meaningElement.classList.add("audio-clickable");
-                    meaningElement.addEventListener("click", function(event) {
-                        event.stopPropagation();
-                        playMeaningAudio(meaningAudioFile);
-                    });
-                } else {
-                    meaningElement.classList.add("no-audio");
-                }
+            if (!meaningElement || !meaningAudioFile) return;
+            meaningElement.classList.add("audio-clickable");
+            meaningElement.addEventListener("click", function(event) {
+                event.stopPropagation();
+                playMeaningAudio(meaningAudioFile);
             });
         }
 
@@ -2558,7 +2633,7 @@
                 mainWordNumber++;
 
                 const mainFile = createAudioFileName(mainWord);
-                const mainMeaningFile = createAudioFileName(mainMeaning);
+                const mainMeaningFile = mainMeaning ? createAudioFileName(mainMeaning) : "";
 
                 const nextTargetPage = currentPage === TOTAL_PAGES ? 1 : currentPage + 1;
                 const previousTargetPage = currentPage === 1 ? TOTAL_PAGES : currentPage - 1;
@@ -2633,7 +2708,9 @@
                             meaningSpan.classList.add("revealed");
                         }
                     });
-                    setupMainMeaningAudio(meaningSpan, mainMeaningFile);
+                    if (mainMeaningFile) {
+                        setupMainMeaningAudio(meaningSpan, mainMeaningFile);
+                    }
                 }
 
                 const playBtn = mainRow.querySelector(".play-button");
