@@ -1168,7 +1168,8 @@
     <!-- ================= MAIN APP (VISIBLE AFTER LOGIN) ================= -->
     <div id="mainAppSection" class="app-shell" style="display: none;">
 
-        <div class="app-top-bar">
+        <div class="app-top-bar" style="gap: 10px;">
+            <span id="cloudSyncBadge" style="font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; background: #e9ecef; color: #333;">Cloud: Connecting...</span>
             <button type="button" class="cloud-btn danger" onclick="handleLogout()">Logout</button>
         </div>
 
@@ -3127,9 +3128,22 @@
             await signOut(auth);
         };
 
+        function setCloudBadge(text, bg, color) {
+            const badge = document.getElementById("cloudSyncBadge");
+            if (badge) {
+                badge.textContent = text;
+                badge.style.background = bg;
+                badge.style.color = color;
+            }
+        }
+
         async function writePayloadToCloud(payload) {
-            if (!currentUser) return;
+            if (!currentUser) {
+                setCloudBadge("Cloud: Not Logged In", "#f8d7da", "#721c24");
+                return;
+            }
             try {
+                setCloudBadge("Cloud: Saving...", "#fff3cd", "#856404");
                 const userDocRef = doc(db, "user_vocab_data", currentUser.uid);
                 await setDoc(userDocRef, {
                     uid: currentUser.uid,
@@ -3145,8 +3159,10 @@
                     counts: payload.counts || {},
                     updatedAt: new Date().toISOString()
                 }, { merge: true });
+                setCloudBadge("Cloud: Saved ✓", "#d4edda", "#155724");
             } catch (err) {
                 console.error("Firestore save error:", err);
+                setCloudBadge("Cloud Error: " + (err.code || err.message), "#f8d7da", "#721c24");
             }
         }
 
@@ -3231,6 +3247,7 @@
                 }
             } catch (err) {
                 console.error("Firestore load error:", err);
+                setCloudBadge("Cloud Load Error: " + (err.code || err.message), "#f8d7da", "#721c24");
                 if (landingStatusEl) {
                     landingStatusEl.textContent = "ক্লাউড ডাটা লোড করতে সমস্যা হয়েছে: " + err.message;
                     landingStatusEl.style.color = "#a94442";
