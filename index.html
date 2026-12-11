@@ -1,0 +1,3124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>English Words Multi-Page</title>
+
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            color: #222;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* ================= LANDING PAGE & CENTER LOGIN CARD ================= */
+        .landing-wrapper {
+            min-height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 10px;
+        }
+
+        .landing-hero {
+            text-align: center;
+            max-width: 640px;
+            margin-bottom: 24px;
+        }
+
+        .landing-hero h1 {
+            font-size: 32px;
+            margin: 0 0 12px;
+            color: #111;
+        }
+
+        .landing-features {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .feature-chip {
+            background: #fff;
+            border: 1px solid #e1e5ea;
+            color: #333;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 5px 11px;
+            border-radius: 20px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            border: 1px solid #eceff3;
+        }
+
+        .auth-mode-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #f1f3f5;
+            padding: 4px;
+            border-radius: 9px;
+            margin-bottom: 18px;
+        }
+
+        .auth-mode-btn {
+            border: none;
+            background: transparent;
+            padding: 8px 10px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .auth-mode-btn.active {
+            background: #ffffff;
+            color: #111;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .login-field-group {
+            margin-bottom: 14px;
+        }
+
+        .login-field-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #333;
+        }
+
+        .login-field-group input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1.5px solid #d0d5dd;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .login-field-group input:focus {
+            border-color: #333;
+        }
+
+        .forgot-password-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: -6px;
+            margin-bottom: 14px;
+        }
+
+        .forgot-password-link {
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 12px;
+            font-weight: bold;
+            color: #0275d8;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .forgot-password-link:hover {
+            text-decoration: underline;
+            color: #025aa5;
+        }
+
+        .login-submit-btn {
+            width: 100%;
+            padding: 11px 14px;
+            border: none;
+            border-radius: 8px;
+            background: #222;
+            color: #fff;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .login-submit-btn:hover {
+            background: #444;
+        }
+
+        .landing-status-msg {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            min-height: 18px;
+            line-height: 1.5;
+        }
+
+        /* ================= MAIN APP LAYOUT (LEFT MAIN + RIGHT DICTIONARY BOX) ================= */
+        .app-shell {
+            width: 100%;
+            max-width: 1260px;
+            margin: 0 auto;
+        }
+
+        .app-top-bar {
+            width: 100%;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .cloud-btn.danger {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 7px;
+            background: #a94442;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .cloud-btn.danger:hover {
+            background: #8b3532;
+        }
+
+        .workspace-layout {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 22px;
+            width: 100%;
+        }
+
+        .main-study-column {
+            flex: 1;
+            min-width: 0;
+            max-width: 800px;
+        }
+
+
+        h1#pageTitle {
+            text-align: center;
+            margin: 4px 0 15px;
+            font-size: 30px;
+            width: 100%;
+        }
+
+
+        /* Navigation Tabs for Pages */
+        .page-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 100%;
+            margin: 0 auto 14px;
+        }
+
+        .tab-button {
+            width: 100%;
+            height: 40px;
+            padding: 0 10px;
+            border: none;
+            border-radius: 7px;
+            background: #ddd;
+            color: #333;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* Top Tab Green Highlight on Scheduled Days */
+        .tab-button.tab-green {
+            background: #28a745;
+            color: white;
+        }
+
+        .tab-button.active {
+            background: #333;
+            color: white;
+            box-shadow: inset 0 0 0 2px #333;
+        }
+
+        .tab-button.tab-green.active {
+            background: #1e7e34;
+            color: white;
+            box-shadow: inset 0 0 0 2px #155724;
+        }
+
+
+        /* Search / Top Words Container */
+        .top-word-container {
+            width: 100%;
+            margin: 0 auto 12px;
+            display: flex;
+            gap: 7px;
+        }
+
+
+        .top-word-input {
+            width: 100%;
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+            outline: none;
+            background: #fff;
+        }
+
+
+        .top-word-input:focus {
+            border-color: #777;
+        }
+
+
+        .control-button {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 7px;
+            background: #333;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+
+        .control-button:hover {
+            background: #555;
+        }
+
+
+        .reset-container {
+            width: 100%;
+            margin: 0 auto 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+
+        .reset-button {
+            width: 100%;
+            height: 38px;
+            padding: 0 8px;
+            border: none;
+            border-radius: 7px;
+            background: #333;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+
+        .reset-button:hover {
+            background: #555;
+        }
+
+
+        @media (max-width: 680px) {
+            .reset-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 440px) {
+            .page-tabs {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .reset-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+
+        /* Action Panels */
+        .action-panel {
+            width: 100%;
+            margin: 0 auto 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            display: none;
+        }
+
+        .action-panel textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            resize: vertical;
+            outline: none;
+            font-family: monospace;
+        }
+
+        .add-inputs-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .add-inputs-row input {
+            flex: 1;
+            min-width: 180px;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .add-inputs-row input:focus {
+            border-color: #333;
+        }
+
+
+        .word-list {
+            width: 100%;
+            margin: 0 auto;
+        }
+
+
+        .word-group {
+            width: 100%;
+            margin-bottom: 14px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            height: auto;
+        }
+
+
+        .main-word {
+            width: 100%;
+            background: white;
+            padding: 16px 18px;
+            border-radius: 10px;
+            font-size: 21px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            position: relative;
+            z-index: 2;
+            height: auto;
+        }
+
+        .word-text-line {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.45;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .word-right-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            white-space: nowrap;
+            margin-top: 2px;
+        }
+
+        /* Every 7 Days Full Yellow Box Highlight Style on English Words / 1 */
+        .main-word.age-7days-yellow {
+            background: #fff3cd !important;
+            box-shadow: inset 0 0 0 2px #ffc107;
+            border-radius: 10px;
+        }
+
+
+        .main-word:hover {
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+        }
+
+
+        .number {
+            font-weight: bold;
+            margin-right: 4px;
+        }
+
+
+        .english {
+            font-weight: bold;
+            cursor: pointer;
+            transition: filter 0.2s ease;
+        }
+
+
+        /* Fixed-size Meaning Blur Helper */
+        .meaning.fixed-meaning-blur {
+            display: inline-block;
+            width: 130px;
+            height: 24px;
+            line-height: 24px;
+            vertical-align: middle;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: clip;
+            color: transparent !important;
+            background: #d8dee4;
+            border-radius: 6px;
+            filter: blur(5px);
+            user-select: none;
+            cursor: pointer;
+            transition: background 0.2s ease, filter 0.2s ease;
+        }
+
+        /* Blur Mode CSS */
+        /* Step 1: Meaning Blur (Fixed Size) */
+        body.blur-step-1 .meaning:not(.revealed) {
+            display: inline-block;
+            width: 130px;
+            height: 24px;
+            line-height: 24px;
+            vertical-align: middle;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: clip;
+            color: transparent !important;
+            background: #d8dee4;
+            border-radius: 6px;
+            filter: blur(5px);
+            user-select: none;
+            cursor: pointer;
+        }
+        body.blur-step-1 .meaning.revealed {
+            filter: blur(0);
+            user-select: text;
+            cursor: default;
+        }
+
+        /* Step 2: English & Pronunciation Blur Together */
+        body.blur-step-2 .main-word .english,
+        body.blur-step-2 .main-word .pronunciation {
+            filter: blur(5px);
+            user-select: none;
+            cursor: pointer;
+        }
+        body.blur-step-2 .main-word .english.english-revealed,
+        body.blur-step-2 .main-word .pronunciation.english-revealed {
+            filter: blur(0);
+            user-select: text;
+            cursor: default;
+        }
+
+        /* Step 3: Only Bangla Pronunciation Visible; English Blurred & Meaning Fixed-Size Blurred */
+        body.blur-step-3 .main-word .english {
+            filter: blur(5px);
+            user-select: none;
+            cursor: pointer;
+        }
+        body.blur-step-3 .main-word .meaning:not(.revealed) {
+            display: inline-block;
+            width: 130px;
+            height: 24px;
+            line-height: 24px;
+            vertical-align: middle;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: clip;
+            color: transparent !important;
+            background: #d8dee4;
+            border-radius: 6px;
+            filter: blur(5px);
+            user-select: none;
+            cursor: pointer;
+        }
+        body.blur-step-3 .main-word .english.english-revealed,
+        body.blur-step-3 .main-word .meaning.revealed {
+            filter: blur(0);
+            user-select: text;
+            cursor: default;
+        }
+
+        /* Active Spelling Test Blur on English Word */
+        .word-group.spelling-active .main-word .english:not(.temp-revealed) {
+            filter: blur(6px);
+            user-select: none;
+        }
+
+        /* Active Meaning Test Blur on Meaning (Fixed Size) */
+        .word-group.meaning-active .main-word .meaning:not(.temp-revealed) {
+            display: inline-block;
+            width: 130px;
+            height: 24px;
+            line-height: 24px;
+            vertical-align: middle;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: clip;
+            color: transparent !important;
+            background: #d8dee4;
+            border-radius: 6px;
+            filter: blur(6px);
+            user-select: none;
+        }
+
+
+        .meaning {
+            color: #000;
+            cursor: default;
+            transition: filter 0.2s ease, background 0.2s ease;
+            user-select: text;
+        }
+
+
+        .meaning.audio-clickable {
+            color: #0066cc;
+            cursor: pointer;
+        }
+
+
+        .meaning.audio-clickable:hover {
+            text-decoration: underline;
+        }
+
+
+        .meaning.no-audio {
+            color: #000;
+            cursor: default;
+        }
+
+
+        .pronunciation {
+            color: #555;
+            transition: filter 0.2s ease;
+        }
+
+
+        .dash-sep {
+            color: #333;
+            margin: 0 3px;
+            user-select: none;
+        }
+
+
+        .english:hover {
+            text-decoration: underline;
+        }
+
+
+        .play-button {
+            border: none;
+            background: #333;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+
+        .play-button:hover {
+            background: #555;
+        }
+
+        .play-button.playing {
+            background: #d9534f !important;
+        }
+
+
+        .count-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .play-count {
+            color: #777;
+            font-size: 15px;
+            white-space: nowrap;
+            cursor: default;
+        }
+
+        .single-reset-btn {
+            display: none;
+            border: none;
+            background: #e9ecef;
+            color: #333;
+            font-size: 12px;
+            line-height: 1;
+            padding: 3px 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .single-reset-btn:hover {
+            background: #d9534f;
+            color: white;
+        }
+
+        .count-wrapper:hover .single-reset-btn {
+            display: inline-block;
+        }
+
+        /* Move Page Icon Button style (Never breaks onto next line) */
+        .page-move-controls {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 3px;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .move-page-btn {
+            background: #0275d8;
+            color: white;
+            border: none;
+            width: 20px;
+            height: 20px;
+            padding: 0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .move-page-btn:hover {
+            background: #025aa5;
+        }
+
+        .move-prev-page-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            width: 20px;
+            height: 20px;
+            padding: 0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .move-prev-page-btn:hover {
+            background: #545b62;
+        }
+
+        /* Practice Attempt Boxes Bar under Each Word (English Words / 1 to / 30) */
+        .attempt-boxes-bar {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px 18px 14px;
+            background: #fafafa;
+            border-top: 1px dashed #e0e0e0;
+            height: auto;
+        }
+
+        .exam-section-block {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .exam-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .exam-left-side {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .exam-label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #444;
+            min-width: 68px;
+        }
+
+        .attempt-boxes-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .section-mini-reset-btn {
+            border: 1px solid #ccc;
+            background: #f1f3f5;
+            color: #333;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 7px;
+            border-radius: 5px;
+            cursor: pointer;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        .section-mini-reset-btn:hover {
+            background: #d9534f;
+            border-color: #d9534f;
+            color: #fff;
+        }
+
+        .attempt-box {
+            width: 28px;
+            height: 28px;
+            border: 2px solid #bbb;
+            border-radius: 6px;
+            background: #fff;
+            color: #333;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: all 0.15s ease;
+        }
+
+        .attempt-box:hover {
+            border-color: #333;
+        }
+
+        .attempt-box.checked {
+            background: #28a745;
+            border-color: #1e7e34;
+            color: #fff;
+        }
+
+        .attempt-box.crossed {
+            background: #f8d7da;
+            border-color: #d9534f;
+            color: #a94442;
+        }
+
+        .test-input-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-left: 76px;
+        }
+
+        @media (max-width: 520px) {
+            .test-input-row {
+                padding-left: 0;
+            }
+        }
+
+        .exam-test-input {
+            flex: 1;
+            min-width: 180px;
+            max-width: 280px;
+            padding: 7px 10px;
+            border: 1.5px solid #bbb;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            background: #fff;
+        }
+
+        .exam-test-input:focus {
+            border-color: #333;
+        }
+
+        .exam-check-btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 6px;
+            background: #333;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .exam-check-btn:hover {
+            background: #555;
+        }
+
+        .exam-check-btn:disabled {
+            background: #999;
+            cursor: default;
+        }
+
+        .exam-feedback-msg {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .pass-status-badge {
+            font-size: 13px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: #e9ecef;
+            color: #555;
+        }
+
+        .pass-status-badge.passed {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .pass-status-badge.failed {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* ================= RIGHT SIDEBAR: DICTIONARY / WORD BANK BOX ================= */
+        .word-bank-sidebar {
+            width: 390px;
+            flex-shrink: 0;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.09);
+            border: 1px solid #e1e5ea;
+            padding: 16px;
+            position: sticky;
+            top: 16px;
+            max-height: calc(100vh - 32px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .word-bank-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eceff3;
+        }
+
+        .word-bank-header h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #111;
+        }
+
+        .word-bank-count-pill {
+            background: #f1f3f5;
+            color: #333;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 3px 9px;
+            border-radius: 12px;
+        }
+
+        /* Phrase 1 to 10 Buttons Grid */
+        .phrase-tabs-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin-bottom: 12px;
+        }
+
+        .phrase-tab-btn {
+            border: 1px solid #d0d5dd;
+            background: #f8f9fa;
+            color: #333;
+            border-radius: 6px;
+            padding: 6px 2px;
+            font-size: 11.5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s ease;
+        }
+
+        .phrase-tab-btn:hover {
+            background: #e9ecef;
+        }
+
+        .phrase-tab-btn.active {
+            background: #222;
+            color: #fff;
+            border-color: #222;
+        }
+
+        .word-bank-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 3px;
+            min-height: 320px;
+            max-height: calc(100vh - 155px);
+        }
+
+        .bank-word-card {
+            background: #f9fafb;
+            border: 1px solid #e5e8ec;
+            border-radius: 8px;
+            padding: 10px 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            transition: opacity 0.28s ease, transform 0.28s ease, background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .bank-word-card:hover {
+            background: #f1f4f8;
+            border-color: #cbd2d9;
+        }
+
+        .bank-word-card.removing-card {
+            opacity: 0;
+            transform: translateX(-14px);
+            background: #e8f5e9;
+            border-color: #a5d6a7;
+        }
+
+        .bank-word-info {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .bank-word-top {
+            font-size: 15px;
+            font-weight: bold;
+            color: #111;
+            line-height: 1.35;
+        }
+
+        .bank-word-pron {
+            font-weight: normal;
+            color: #555;
+            font-size: 13px;
+        }
+
+        .bank-word-meaning {
+            font-size: 13px;
+            color: #333;
+            margin-top: 3px;
+            line-height: 1.35;
+        }
+
+        .bank-send-btn {
+            border: none;
+            background: #0275d8;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: background 0.15s ease;
+        }
+
+        .bank-send-btn:hover {
+            background: #025aa5;
+        }
+
+        .bank-send-btn.added-flash {
+            background: #28a745 !important;
+            color: #fff !important;
+            cursor: default;
+        }
+
+        @media (max-width: 1040px) {
+            .workspace-layout {
+                flex-direction: column;
+                align-items: center;
+            }
+            .main-study-column {
+                width: 100%;
+                max-width: 800px;
+            }
+            .word-bank-sidebar {
+                width: 100%;
+                max-width: 800px;
+                position: static;
+                max-height: none;
+            }
+            .word-bank-list {
+                max-height: 520px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+    <!-- ================= LANDING PAGE WITH CENTER LOGIN CARD ================= -->
+    <div class="landing-wrapper" id="landingSection">
+        <div class="landing-hero">
+            <h1>English Words Studio</h1>
+            <div class="landing-features">
+                <span class="feature-chip">9-Stage Revision</span>
+                <span class="feature-chip">Spelling &amp; Meaning Test</span>
+                <span class="feature-chip">Blur Practice Mode</span>
+                <span class="feature-chip">Cloud Sync</span>
+            </div>
+        </div>
+
+        <div class="login-card">
+            <div class="auth-mode-tabs">
+                <button type="button" class="auth-mode-btn active" id="tabModeLogin" onclick="switchAuthMode('login')">Login</button>
+                <button type="button" class="auth-mode-btn" id="tabModeSignup" onclick="switchAuthMode('signup')">Sign Up</button>
+            </div>
+
+            <div class="login-field-group">
+                <label for="landingEmail">Email</label>
+                <input
+                    type="email"
+                    id="landingEmail"
+                    placeholder="you@example.com"
+                    onkeydown="if(event.key==='Enter') { event.preventDefault(); submitLandingAuth(); }"
+                >
+            </div>
+
+            <div class="login-field-group">
+                <label for="landingPassword">Password</label>
+                <input
+                    type="password"
+                    id="landingPassword"
+                    placeholder="অন্তত ৬ অক্ষরের পাসওয়ার্ড"
+                    onkeydown="if(event.key==='Enter') { event.preventDefault(); submitLandingAuth(); }"
+                >
+            </div>
+
+            <div class="forgot-password-row" id="forgotPasswordRow">
+                <button type="button" class="forgot-password-link" onclick="triggerForgotPassword()">
+                    Forgot Password?
+                </button>
+            </div>
+
+            <button type="button" class="login-submit-btn" id="landingSubmitBtn" onclick="submitLandingAuth()">
+                Login to Continue
+            </button>
+
+            <div class="landing-status-msg" id="landingStatusText"></div>
+        </div>
+    </div>
+
+
+    <!-- ================= MAIN APP (VISIBLE AFTER LOGIN) ================= -->
+    <div id="mainAppSection" class="app-shell" style="display: none;">
+
+        <div class="app-top-bar">
+            <button type="button" class="cloud-btn danger" onclick="handleLogout()">Logout</button>
+        </div>
+
+        <div class="workspace-layout">
+
+            <!-- LEFT / CENTER: MAIN ENGLISH WORDS AREA -->
+            <div class="main-study-column">
+                <h1 id="pageTitle">English Words</h1>
+
+                <!-- Page Switching Tabs (9 Pages Total, Equal Size & Flush Alignment) -->
+                <div class="page-tabs">
+                    <button type="button" class="tab-button active" data-page="1" onclick="switchPage(1)">English Words</button>
+                    <button type="button" class="tab-button" data-page="2" onclick="switchPage(2)">English Words / 1</button>
+                    <button type="button" class="tab-button" data-page="3" onclick="switchPage(3)">English Words / 2</button>
+                    <button type="button" class="tab-button" data-page="4" onclick="switchPage(4)">English Words / 4</button>
+                    <button type="button" class="tab-button" data-page="5" onclick="switchPage(5)">English Words / 8</button>
+                    <button type="button" class="tab-button" data-page="6" onclick="switchPage(6)">English Words / 15</button>
+                    <button type="button" class="tab-button" data-page="7" onclick="switchPage(7)">English Words / 22</button>
+                    <button type="button" class="tab-button" data-page="8" onclick="switchPage(8)">English Words / 30</button>
+                    <button type="button" class="tab-button" data-page="9" onclick="switchPage(9)">Done</button>
+                </div>
+
+
+                <div class="top-word-container">
+
+                    <input
+                        type="text"
+                        id="topWordInput"
+                        class="top-word-input"
+                        placeholder="Search word, pronunciation or meaning..."
+                        oninput="handleSearchInput()"
+                    >
+
+                </div>
+
+
+                <div class="reset-container">
+
+                    <button
+                        type="button"
+                        class="reset-button"
+                        onclick="toggleAddPanel()"
+                    >
+                        ➕ Add Words
+                    </button>
+
+                    <button
+                        type="button"
+                        class="reset-button"
+                        onclick="toggleDeletePanel()"
+                    >
+                        🗑️ Delete Words
+                    </button>
+
+                    <button
+                        type="button"
+                        class="reset-button"
+                        onclick="randomizeWords()"
+                    >
+                        🔀 Random
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="reset-button"
+                        onclick="resetAllCounts()"
+                    >
+                        All Reset
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="reset-button"
+                        onclick="clearAllBoxes()"
+                    >
+                        All Box Clear
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="reset-button"
+                        id="blurToggleButton"
+                        onclick="toggleBlurMode()"
+                    >
+                        English Blur
+                    </button>
+
+                </div>
+
+
+                <!-- Add Words Panel -->
+                <div class="action-panel" id="addWordPanel">
+                    <h3 style="margin-top: 0; font-size: 16px;">Add New Word</h3>
+                    <div class="add-inputs-row">
+                        <input type="text" id="newEnglishWord" placeholder="English Word (e.g. Abet)" onkeydown="if(event.key==='Enter') { event.preventDefault(); saveNewWords(); }">
+                        <input type="text" id="newPronunciation" placeholder="উচ্চারণ (e.g. অ্যাবেট)" onkeydown="if(event.key==='Enter') { event.preventDefault(); saveNewWords(); }">
+                        <input type="text" id="newMeaning" placeholder="অর্থ (e.g. ভুল কাজে উৎসাহ দেওয়া)" onkeydown="if(event.key==='Enter') { event.preventDefault(); saveNewWords(); }">
+                    </div>
+                    <button type="button" class="control-button" onclick="saveNewWords()">Save</button>
+                </div>
+
+
+                <!-- Delete Words Panel -->
+                <div class="action-panel" id="deleteWordPanel">
+                    <h3 style="margin-top: 0; font-size: 16px;">Delete Word</h3>
+                    <textarea id="deleteWordInput" rows="3" placeholder="Type word to delete (e.g. Accordion)"></textarea>
+                    <button type="button" class="control-button" style="background: #a94442;" onclick="deleteWord()">Delete</button>
+                </div>
+
+
+                <div
+                    class="word-list"
+                    id="wordList"
+                ></div>
+            </div>
+
+
+            <!-- RIGHT SIDEBAR: DICTIONARY / WORD BANK (PHRASE 1 TO 10) -->
+            <aside class="word-bank-sidebar">
+                <div class="word-bank-header">
+                    <h2>📚 শব্দভান্ডার (Dictionary)</h2>
+                    <span class="word-bank-count-pill" id="bankTotalCountBadge">Phrase 1</span>
+                </div>
+
+                <!-- Phrase 1 to 10 Buttons Grid -->
+                <div class="phrase-tabs-grid" id="phraseTabsGrid"></div>
+
+                <!-- Dictionary Word Items List -->
+                <div class="word-bank-list" id="wordBankList"></div>
+            </aside>
+
+        </div>
+
+    </div>
+
+
+
+    <script>
+
+        const TOTAL_PAGES = 9;
+        const TOTAL_PHRASES = 10;
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const YELLOW_CYCLE_DAYS = 7;
+
+        const TAB_SCHEDULE_CONFIG = {
+            2: { startDate: new Date(2026, 11, 8), stepDays: 1 },
+            3: { startDate: new Date(2026, 11, 8), stepDays: 2 },
+            4: { startDate: new Date(2026, 11, 8), stepDays: 4 },
+            5: { startDate: new Date(2026, 11, 8), stepDays: 8 },
+            6: { startDate: new Date(2026, 11, 8), stepDays: 15 },
+            7: { startDate: new Date(2026, 11, 8), stepDays: 22 },
+            8: { startDate: new Date(2026, 11, 8), stepDays: 30 }
+        };
+
+        const PAGE_BOX_RULES = {
+            2: { boxes: 7,  passRequired: 7, hideStatusBadge: true },
+            3: { boxes: 10, passRequired: 7 },
+            4: { boxes: 5,  passRequired: 3 },
+            5: { boxes: 3,  passRequired: 2 },
+            6: { boxes: 2,  passRequired: 2 },
+            7: { boxes: 1,  passRequired: 1 },
+            8: { boxes: 1,  passRequired: 1 }
+        };
+
+        const PAGE_TITLES = {
+            1: "English Words",
+            2: "English Words / 1",
+            3: "English Words / 2",
+            4: "English Words / 4",
+            5: "English Words / 8",
+            6: "English Words / 15",
+            7: "English Words / 22",
+            8: "English Words / 30",
+            9: "Done"
+        };
+
+        let currentPage = 1;
+        let currentPhrase = 1;
+        let blurStep = 0;
+        let isSavingWord = false;
+        let authMode = "login";
+
+        function switchAuthMode(mode) {
+            authMode = mode;
+            const loginBtn = document.getElementById("tabModeLogin");
+            const signupBtn = document.getElementById("tabModeSignup");
+            const submitBtn = document.getElementById("landingSubmitBtn");
+            const forgotRow = document.getElementById("forgotPasswordRow");
+            const statusMsg = document.getElementById("landingStatusText");
+
+            if (mode === "signup") {
+                loginBtn.classList.remove("active");
+                signupBtn.classList.add("active");
+                submitBtn.textContent = "Create Account & Continue";
+                if (forgotRow) forgotRow.style.display = "none";
+            } else {
+                signupBtn.classList.remove("active");
+                loginBtn.classList.add("active");
+                submitBtn.textContent = "Login to Continue";
+                if (forgotRow) forgotRow.style.display = "flex";
+            }
+            if (statusMsg) statusMsg.textContent = "";
+        }
+
+        function submitLandingAuth() {
+            const email = document.getElementById("landingEmail").value.trim();
+            const password = document.getElementById("landingPassword").value;
+            if (authMode === "signup") {
+                if (typeof window.handleSignUp === "function") {
+                    window.handleSignUp(email, password);
+                }
+            } else {
+                if (typeof window.handleLogin === "function") {
+                    window.handleLogin(email, password);
+                }
+            }
+        }
+
+        function triggerForgotPassword() {
+            const emailInput = document.getElementById("landingEmail");
+            let email = emailInput.value.trim();
+            if (!email) {
+                const entered = prompt("পাসওয়ার্ড রিসেট লিংক পাঠাতে আপনার ইমেইল লিখুন:");
+                if (!entered) return;
+                email = entered.trim();
+                emailInput.value = email;
+            }
+            if (typeof window.handleForgotPassword === "function") {
+                window.handleForgotPassword(email);
+            }
+        }
+
+        function setAppLoggedInView(isLoggedIn) {
+            const landingEl = document.getElementById("landingSection");
+            const mainAppEl = document.getElementById("mainAppSection");
+            if (isLoggedIn) {
+                if (landingEl) landingEl.style.display = "none";
+                if (mainAppEl) mainAppEl.style.display = "block";
+                loadAllPhraseTextFiles(true);
+            } else {
+                stopSingleWordLoop();
+                if (landingEl) landingEl.style.display = "flex";
+                if (mainAppEl) mainAppEl.style.display = "none";
+            }
+        }
+
+        const defaultWordData = ``;
+
+        /* Supports "English | Pronunciation | Meaning" or "English | Meaning" per line */
+        function parseRawPhraseLines(rawText) {
+            const seen = new Set();
+            return String(rawText || "")
+                .replace(/^\uFEFF/, "")
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(line => line && !line.startsWith("#") && line.includes("|"))
+                .map(line => {
+                    const parts = line.split("|").map(p => p.trim());
+                    if (parts.length >= 3) {
+                        return {
+                            eng: parts[0] || "",
+                            pron: parts[1] || "",
+                            mean: parts.slice(2).join(" | ").trim()
+                        };
+                    }
+                    return {
+                        eng: parts[0] || "",
+                        pron: "",
+                        mean: parts[1] || ""
+                    };
+                })
+                .filter(item => {
+                    if (!item.eng) return false;
+                    const lower = item.eng.toLowerCase();
+                    if (seen.has(lower)) return false;
+                    seen.add(lower);
+                    return true;
+                });
+        }
+
+        function createEmptyWordBank() {
+            const bank = {};
+            for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                bank[p] = [];
+            }
+            return bank;
+        }
+
+        function sanitizeWordBankObject(rawBank) {
+            const clean = {};
+            const seen = new Set();
+            for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                const list = Array.isArray(rawBank && rawBank[p]) ? rawBank[p] : [];
+                clean[p] = [];
+                list.forEach(item => {
+                    if (!item || !item.eng) return;
+                    const lower = item.eng.trim().toLowerCase();
+                    if (!lower || seen.has(lower)) return;
+                    seen.add(lower);
+                    clean[p].push({
+                        eng: item.eng.trim(),
+                        pron: (item.pron || "").trim(),
+                        mean: (item.mean || "").trim()
+                    });
+                });
+            }
+            return clean;
+        }
+
+        const BANK_DATA_VERSION = "v3_txt_files_1_to_10";
+
+        let storedWordBank = localStorage.getItem("english-word-bank-phrases");
+        let wordBankPhrases = storedWordBank
+            ? sanitizeWordBankObject(JSON.parse(storedWordBank))
+            : createEmptyWordBank();
+
+        let wordPages = JSON.parse(localStorage.getItem("english-word-pages") || "{}");
+        let wordArrivals = JSON.parse(localStorage.getItem("english-word-arrivals") || "{}");
+        let wordBoxStates = JSON.parse(localStorage.getItem("english-word-box-states") || "{}");
+        let wordSpellingStates = JSON.parse(localStorage.getItem("english-word-spelling-states") || "{}");
+        let customWordData = localStorage.getItem("english-custom-word-data") || "";
+        let deletedWords = JSON.parse(localStorage.getItem("english-deleted-words") || "[]");
+
+        let lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
+        let isLoadingPhraseFiles = false;
+
+        function getPhraseFileUrl(phraseNum) {
+            return `./Phrase ${phraseNum}.txt?t=${Date.now()}`;
+        }
+
+        async function fetchSinglePhraseFile(phraseNum) {
+            try {
+                const res = await fetch(getPhraseFileUrl(phraseNum), { cache: "no-store" });
+                if (!res.ok) return [];
+                const text = await res.text();
+                return parseRawPhraseLines(text);
+            } catch (err) {
+                return [];
+            }
+        }
+
+        async function loadAllPhraseTextFiles(syncCloudIfChanged = false) {
+            if (isLoadingPhraseFiles) return;
+            isLoadingPhraseFiles = true;
+            try {
+                const results = await Promise.all(
+                    Array.from({ length: TOTAL_PHRASES }, (_, idx) => fetchSinglePhraseFile(idx + 1))
+                );
+
+                const nextRawBank = {};
+                for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                    nextRawBank[p] = results[p - 1] || [];
+                }
+
+                const sanitized = sanitizeWordBankObject(nextRawBank);
+                const nextSnapshot = JSON.stringify(sanitized);
+
+                if (nextSnapshot !== lastPhraseSnapshot) {
+                    lastPhraseSnapshot = nextSnapshot;
+                    wordBankPhrases = sanitized;
+                    localStorage.setItem("english-word-bank-phrases", JSON.stringify(wordBankPhrases));
+                    localStorage.setItem("english-word-bank-version", BANK_DATA_VERSION);
+                    renderPhraseTabs();
+                    renderWordBank();
+
+                    if (syncCloudIfChanged && typeof window.pushUserDataToFirestore === "function") {
+                        window.pushUserDataToFirestore({
+                            wordPages,
+                            wordArrivals,
+                            wordBoxStates,
+                            wordSpellingStates,
+                            customWordData,
+                            deletedWords,
+                            wordBankPhrases,
+                            bankDataVersion: BANK_DATA_VERSION,
+                            counts: getAllCountsMap()
+                        });
+                    }
+                }
+            } finally {
+                isLoadingPhraseFiles = false;
+            }
+        }
+
+        window.addEventListener("focus", () => {
+            loadAllPhraseTextFiles(true);
+        });
+
+        setInterval(() => {
+            if (document.visibilityState === "visible") {
+                loadAllPhraseTextFiles(false);
+            }
+        }, 4000);
+
+        function getAllCountsMap() {
+            const counts = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith("english-count-")) {
+                    counts[key] = parseInt(localStorage.getItem(key) || "0", 10) || 0;
+                }
+            }
+            return counts;
+        }
+
+        function applyCountsMap(countsObj) {
+            if (!countsObj || typeof countsObj !== "object") return;
+            Object.keys(countsObj).forEach((key) => {
+                if (key.startsWith("english-count-")) {
+                    localStorage.setItem(key, String(parseInt(countsObj[key] || 0, 10) || 0));
+                }
+            });
+        }
+
+        function persistAllState(syncCloud = true) {
+            localStorage.setItem("english-word-pages", JSON.stringify(wordPages));
+            localStorage.setItem("english-word-arrivals", JSON.stringify(wordArrivals));
+            localStorage.setItem("english-word-box-states", JSON.stringify(wordBoxStates));
+            localStorage.setItem("english-word-spelling-states", JSON.stringify(wordSpellingStates));
+            localStorage.setItem("english-custom-word-data", customWordData);
+            localStorage.setItem("english-deleted-words", JSON.stringify(deletedWords));
+            localStorage.setItem("english-word-bank-phrases", JSON.stringify(wordBankPhrases));
+
+            if (syncCloud && typeof window.pushUserDataToFirestore === "function") {
+                window.pushUserDataToFirestore({
+                    wordPages,
+                    wordArrivals,
+                    wordBoxStates,
+                    wordSpellingStates,
+                    customWordData,
+                    deletedWords,
+                    wordBankPhrases,
+                    bankDataVersion: BANK_DATA_VERSION,
+                    counts: getAllCountsMap()
+                });
+            }
+        }
+
+        function getCalendarDayDiff(fromDate, toDate) {
+            const utcFrom = Date.UTC(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+            const utcTo = Date.UTC(toDate.getFullYear(), toDate.getMonth(), toDate.getDate());
+            return Math.floor((utcTo - utcFrom) / DAY_MS);
+        }
+
+        function isTopTabGreenToday(pageNum) {
+            const cfg = TAB_SCHEDULE_CONFIG[pageNum];
+            if (!cfg) return false;
+
+            const diffDays = getCalendarDayDiff(cfg.startDate, new Date());
+            if (diffDays < 0) return false;
+            return diffDays % cfg.stepDays === 0;
+        }
+
+        function updateTopTabsHighlight() {
+            const tabs = document.querySelectorAll(".tab-button");
+            tabs.forEach((tab) => {
+                const pageNum = parseInt(tab.dataset.page, 10);
+                tab.classList.toggle("active", pageNum === currentPage);
+                tab.classList.toggle("tab-green", isTopTabGreenToday(pageNum));
+            });
+        }
+
+        function setBlurStep(step) {
+            const button = document.getElementById("blurToggleButton");
+            blurStep = step;
+
+            document.body.classList.remove("blur-step-1", "blur-step-2", "blur-step-3");
+            document.querySelectorAll(".meaning.revealed").forEach(el => el.classList.remove("revealed"));
+            document.querySelectorAll(".english.english-revealed").forEach(el => el.classList.remove("english-revealed"));
+            document.querySelectorAll(".pronunciation.english-revealed").forEach(el => el.classList.remove("english-revealed"));
+
+            if (blurStep === 1) {
+                document.body.classList.add("blur-step-1");
+                button.style.background = "#555";
+                button.textContent = "Blur Step 1";
+            } else if (blurStep === 2) {
+                document.body.classList.add("blur-step-2");
+                button.style.background = "#777";
+                button.textContent = "Blur Step 2";
+            } else if (blurStep === 3) {
+                document.body.classList.add("blur-step-3");
+                button.style.background = "#666";
+                button.textContent = "Blur Step 3";
+            } else {
+                button.style.background = "#333";
+                button.textContent = "English Blur";
+            }
+        }
+
+        function toggleBlurMode() {
+            const nextStep = (blurStep + 1) % 4;
+            setBlurStep(nextStep);
+        }
+
+        function getCombinedWordData() {
+            let combined = (defaultWordData.trim() ? defaultWordData.trim() + "\n" : "") + customWordData.trim();
+            let lines = combined
+                .split("\n")
+                .map(l => l.trim())
+                .filter(l => l !== "" && !l.startsWith("|") && l.includes("|"));
+
+            if (deletedWords.length > 0) {
+                const deletedLower = deletedWords.map(w => w.toLowerCase());
+                lines = lines.filter(line => {
+                    let mainWord = line.split("|")[0].trim().toLowerCase();
+                    return !deletedLower.includes(mainWord);
+                });
+            }
+
+            const seenMain = new Set();
+            lines = lines.filter(line => {
+                let mainWord = line.split("|")[0].trim().toLowerCase();
+                if (seenMain.has(mainWord)) return false;
+                seenMain.add(mainWord);
+                return true;
+            });
+
+            return lines.join("\n");
+        }
+
+        let wordData = getCombinedWordData();
+        const wordList = document.getElementById("wordList");
+        let currentAudio = null;
+        let currentMeaningAudio = null;
+        let activeLoopId = null;
+        const audioExistenceCache = {};
+
+        /* ================= DUPLICATE CHECK HELPERS ================= */
+        function findWordLocationInMainPages(wordLower) {
+            const existingLines = getCombinedWordData().split("\n").filter(Boolean);
+            const found = existingLines.some(line => line.split("|")[0].trim().toLowerCase() === wordLower);
+            if (!found) return null;
+            const p = wordPages[wordLower] || 1;
+            return PAGE_TITLES[p] || `Page ${p}`;
+        }
+
+        function findWordLocationInWordBank(wordLower) {
+            for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                const list = wordBankPhrases[p] || [];
+                if (list.some(item => item.eng.trim().toLowerCase() === wordLower)) {
+                    return p;
+                }
+            }
+            return null;
+        }
+
+        /* ================= DICTIONARY / WORD BANK FUNCTIONS ================= */
+        function renderPhraseTabs() {
+            const grid = document.getElementById("phraseTabsGrid");
+            if (!grid) return;
+            grid.innerHTML = "";
+            for (let p = 1; p <= TOTAL_PHRASES; p++) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "phrase-tab-btn" + (p === currentPhrase ? " active" : "");
+                btn.textContent = `Phrase ${p}`;
+                btn.onclick = () => selectPhraseTab(p);
+                grid.appendChild(btn);
+            }
+        }
+
+        function selectPhraseTab(phraseNum) {
+            currentPhrase = phraseNum;
+            renderPhraseTabs();
+            renderWordBank();
+            fetchSinglePhraseFile(phraseNum).then((items) => {
+                const cleanItems = sanitizeWordBankObject({ [phraseNum]: items })[phraseNum];
+                if (JSON.stringify(wordBankPhrases[phraseNum] || []) !== JSON.stringify(cleanItems)) {
+                    wordBankPhrases[phraseNum] = cleanItems;
+                    lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
+                    localStorage.setItem("english-word-bank-phrases", JSON.stringify(wordBankPhrases));
+                    if (currentPhrase === phraseNum) {
+                        renderWordBank();
+                    }
+                }
+            });
+        }
+
+        function renderWordBank() {
+            const container = document.getElementById("wordBankList");
+            const badge = document.getElementById("bankTotalCountBadge");
+            if (!container) return;
+
+            const allPhraseWords = wordBankPhrases[currentPhrase] || [];
+            const visibleWords = allPhraseWords.filter(item => {
+                const engLower = item.eng.trim().toLowerCase();
+                return !findWordLocationInMainPages(engLower);
+            });
+
+            if (badge) {
+                badge.textContent = `Phrase ${currentPhrase} (${visibleWords.length}টি)`;
+            }
+
+            container.innerHTML = "";
+
+            if (visibleWords.length === 0) {
+                const emptyDiv = document.createElement("div");
+                emptyDiv.style.cssText = "text-align:center; color:#777; font-size:13px; padding:30px 10px; line-height:1.6;";
+                emptyDiv.innerHTML = allPhraseWords.length > 0
+                    ? `Phrase ${currentPhrase}.txt-এর সব শব্দ ইতিমধ্যে মেইন লিস্টে নেওয়া হয়েছে।`
+                    : `একই ফোল্ডারে <strong>Phrase ${currentPhrase}.txt</strong> ফাইলে শব্দ লিখলে এখানে দেখাবে।`;
+                container.appendChild(emptyDiv);
+                return;
+            }
+
+            visibleWords.forEach((item, index) => {
+                const card = document.createElement("div");
+                card.className = "bank-word-card";
+
+                const infoDiv = document.createElement("div");
+                infoDiv.className = "bank-word-info";
+
+                const topLine = document.createElement("div");
+                topLine.className = "bank-word-top";
+                topLine.innerHTML = `${index + 1}. ${escapeHTML(item.eng)} ${item.pron ? `<span class="bank-word-pron">(${escapeHTML(item.pron)})</span>` : ""}`;
+
+                const meanLine = document.createElement("div");
+                meanLine.className = "bank-word-meaning";
+                meanLine.textContent = item.mean;
+
+                infoDiv.appendChild(topLine);
+                infoDiv.appendChild(meanLine);
+
+                const actionBtn = document.createElement("button");
+                actionBtn.type = "button";
+                actionBtn.className = "bank-send-btn";
+                actionBtn.textContent = "+ Add";
+                actionBtn.title = "মেইন English Words পেজে পাঠান";
+                actionBtn.onclick = () => sendBankWordToMainPage(item, actionBtn, card);
+
+                card.appendChild(infoDiv);
+                card.appendChild(actionBtn);
+                container.appendChild(card);
+            });
+        }
+
+        function sendBankWordToMainPage(item, btnEl, cardEl) {
+            if (btnEl && btnEl.dataset.adding === "1") return;
+            if (btnEl) btnEl.dataset.adding = "1";
+
+            const eng = item.eng.trim();
+            const pron = (item.pron || "").trim();
+            const mean = (item.mean || "").trim();
+            const engLower = eng.toLowerCase();
+
+            const existingPage = findWordLocationInMainPages(engLower);
+            if (existingPage) {
+                renderWordBank();
+                return;
+            }
+
+            if (btnEl) {
+                btnEl.textContent = "✓ Added";
+                btnEl.classList.add("added-flash");
+                btnEl.disabled = true;
+            }
+            if (cardEl) {
+                cardEl.classList.add("removing-card");
+            }
+
+            deletedWords = deletedWords.filter(w => w.toLowerCase() !== engLower);
+
+            const formattedLine = `${eng} | ${pron} | ${mean}`;
+            const customLines = customWordData
+                .split("\n")
+                .map(l => l.trim())
+                .filter(l => l !== "" && l.split("|")[0].trim().toLowerCase() !== engLower);
+
+            customLines.push(formattedLine);
+            customWordData = customLines.join("\n");
+
+            wordPages[engLower] = 1;
+            delete wordArrivals[engLower];
+
+            persistAllState(true);
+
+            wordData = getCombinedWordData();
+            if (currentPage !== 1) {
+                switchPage(1);
+            } else {
+                processGroups();
+                applySearchFilter();
+            }
+
+            setTimeout(() => {
+                renderWordBank();
+            }, 340);
+        }
+
+        function returnWordToDictionary(wordName) {
+            stopSingleWordLoop();
+            const lowerWord = wordName.toLowerCase();
+
+            clearWordPageExamData(lowerWord, 1);
+            delete wordPages[lowerWord];
+            delete wordArrivals[lowerWord];
+
+            const customLines = customWordData
+                .split("\n")
+                .map(l => l.trim())
+                .filter(l => l !== "" && l.split("|")[0].trim().toLowerCase() !== lowerWord);
+            customWordData = customLines.join("\n");
+
+            deletedWords = deletedWords.filter(w => w.toLowerCase() !== lowerWord);
+
+            let originalPhrase = findWordLocationInWordBank(lowerWord);
+            if (originalPhrase === null) {
+                const rawLine = wordData
+                    .split("\n")
+                    .find(l => l.split("|")[0].trim().toLowerCase() === lowerWord);
+                if (rawLine) {
+                    const parts = rawLine.split("|");
+                    if (!Array.isArray(wordBankPhrases[1])) wordBankPhrases[1] = [];
+                    wordBankPhrases[1].unshift({
+                        eng: (parts[0] || "").trim(),
+                        pron: (parts[1] || "").trim(),
+                        mean: (parts[2] || "").trim()
+                    });
+                    originalPhrase = 1;
+                }
+            }
+
+            persistAllState(true);
+
+            wordData = getCombinedWordData();
+            processGroups();
+            applySearchFilter();
+
+            if (originalPhrase !== null) {
+                currentPhrase = originalPhrase;
+                renderPhraseTabs();
+            }
+            renderWordBank();
+        }
+
+        /* ================= MAIN APP FUNCTIONS ================= */
+        function switchPage(pageNum) {
+            stopSingleWordLoop();
+            currentPage = pageNum;
+
+            updateTopTabsHighlight();
+            document.getElementById("pageTitle").textContent = PAGE_TITLES[pageNum] || "English Words";
+
+            if (pageNum >= 2 && pageNum <= 8) {
+                setBlurStep(3);
+                processGroups();
+                applySearchFilter(false);
+                if (pageNum >= 3) {
+                    randomizeWords();
+                } else {
+                    renderWords();
+                }
+                return;
+            }
+
+            setBlurStep(0);
+            processGroups();
+            applySearchFilter();
+        }
+
+        function stopSingleWordLoop() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+            if (activeLoopId) {
+                const prevBtn = document.getElementById("play-button-" + activeLoopId);
+                if (prevBtn) {
+                    prevBtn.textContent = "▶ Play";
+                    prevBtn.classList.remove("playing");
+                }
+                activeLoopId = null;
+            }
+        }
+
+        function clearWordPageExamData(lowerWord, pageNum) {
+            const key = `${pageNum}:${lowerWord}`;
+            delete wordBoxStates[key];
+            delete wordSpellingStates[key];
+        }
+
+        function moveWordToPage(wordName, targetPage) {
+            stopSingleWordLoop();
+            const lowerWord = wordName.toLowerCase();
+            const oldPage = wordPages[lowerWord] || 1;
+
+            clearWordPageExamData(lowerWord, oldPage);
+            clearWordPageExamData(lowerWord, targetPage);
+
+            if (targetPage < oldPage) {
+                for (let p = targetPage; p <= TOTAL_PAGES; p++) {
+                    clearWordPageExamData(lowerWord, p);
+                }
+            }
+
+            wordPages[lowerWord] = targetPage;
+
+            if (targetPage === 2) {
+                wordArrivals[lowerWord] = Date.now();
+            } else {
+                delete wordArrivals[lowerWord];
+            }
+
+            persistAllState(true);
+            processGroups();
+            applySearchFilter();
+            renderWordBank();
+        }
+
+        function isEnglishWords1YellowDue(wordName) {
+            if (currentPage !== 2) return false;
+            const arrivalTime = wordArrivals[wordName.toLowerCase()];
+            if (!arrivalTime) return false;
+
+            const elapsedMs = Date.now() - arrivalTime;
+            const cycleMs = YELLOW_CYCLE_DAYS * DAY_MS;
+            if (elapsedMs < cycleMs) return false;
+
+            const periodIndex = Math.floor(elapsedMs / cycleMs);
+            return periodIndex % 2 === 1;
+        }
+
+        function getWordBoxArray(wordName, pageNum, boxCount) {
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            let arr = Array.isArray(wordBoxStates[key]) ? [...wordBoxStates[key]] : [];
+            while (arr.length < boxCount) arr.push(0);
+            return arr.slice(0, boxCount);
+        }
+
+        function cycleAttemptBox(wordName, pageNum, boxIndex, boxCount) {
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            const arr = getWordBoxArray(wordName, pageNum, boxCount);
+            arr[boxIndex] = (arr[boxIndex] + 1) % 3;
+            wordBoxStates[key] = arr;
+            persistAllState(true);
+            renderWords();
+        }
+
+        function resetWordMeaningBoxes(wordName, pageNum) {
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            delete wordBoxStates[key];
+            persistAllState(true);
+            renderWords();
+        }
+
+        function normalizeMeaningText(str) {
+            return String(str || "")
+                .trim()
+                .replace(/\s+/g, " ")
+                .toLowerCase();
+        }
+
+        function getCharSimilarity(a, b) {
+            if (!a || !b) return 0;
+            const setA = new Set(a.replace(/\s+/g, "").split(""));
+            const setB = new Set(b.replace(/\s+/g, "").split(""));
+            let common = 0;
+            setA.forEach(ch => {
+                if (setB.has(ch)) common++;
+            });
+            const maxLen = Math.max(setA.size, setB.size);
+            return maxLen === 0 ? 0 : common / maxLen;
+        }
+
+        function isMeaningMatch(typedMeaning, expectedMeaning) {
+            const typedNorm = normalizeMeaningText(typedMeaning);
+            const expectedNorm = normalizeMeaningText(expectedMeaning);
+            if (!typedNorm || !expectedNorm) return false;
+
+            if (typedNorm === expectedNorm) return true;
+
+            const parts = expectedNorm
+                .split(/[,/।;]| বা | ও /)
+                .map(p => p.trim())
+                .filter(Boolean);
+
+            for (const part of parts) {
+                if (typedNorm === part) return true;
+
+                if (
+                    (typedNorm.length >= 3 && part.includes(typedNorm)) ||
+                    (part.length >= 3 && typedNorm.includes(part))
+                ) {
+                    return true;
+                }
+
+                if (typedNorm.length >= 2 && getCharSimilarity(typedNorm, part) >= 0.5) {
+                    return true;
+                }
+            }
+
+            return getCharSimilarity(typedNorm, expectedNorm) >= 0.5;
+        }
+
+        function submitMeaningAttempt(wordName, expectedMeaning, pageNum, boxCount, typedValue) {
+            const cleanTyped = typedValue.trim();
+            if (!cleanTyped) return;
+
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            const arr = getWordBoxArray(wordName, pageNum, boxCount);
+
+            let targetIdx = arr.findIndex(v => v === 0);
+            if (targetIdx === -1) {
+                return;
+            }
+
+            const isCorrect = isMeaningMatch(cleanTyped, expectedMeaning);
+            arr[targetIdx] = isCorrect ? 1 : 2;
+            wordBoxStates[key] = arr;
+            persistAllState(true);
+
+            renderWords({
+                wordLower: wordName.toLowerCase(),
+                examType: "meaning",
+                result: isCorrect ? "correct" : "wrong"
+            });
+        }
+
+        function getWordSpellingBoxArray(wordName, pageNum, boxCount) {
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            let arr = Array.isArray(wordSpellingStates[key]) ? [...wordSpellingStates[key]] : [];
+            while (arr.length < boxCount) arr.push(0);
+            return arr.slice(0, boxCount);
+        }
+
+        function cycleSpellingBox(wordName, pageNum, boxIndex, boxCount) {
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            const arr = getWordSpellingBoxArray(wordName, pageNum, boxCount);
+            arr[boxIndex] = (arr[boxIndex] + 1) % 3;
+            wordSpellingStates[key] = arr;
+            persistAllState(true);
+            renderWords();
+        }
+
+        function resetWordSpellingBoxes(wordName, pageNum) {
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            delete wordSpellingStates[key];
+            persistAllState(true);
+            renderWords();
+        }
+
+        function submitSpellingAttempt(wordName, pageNum, boxCount, typedValue) {
+            const cleanTyped = typedValue.trim();
+            if (!cleanTyped) return;
+
+            const key = `${pageNum}:${wordName.toLowerCase()}`;
+            const arr = getWordSpellingBoxArray(wordName, pageNum, boxCount);
+
+            let targetIdx = arr.findIndex(v => v === 0);
+            if (targetIdx === -1) {
+                return;
+            }
+
+            const isCorrect = cleanTyped.toLowerCase() === wordName.trim().toLowerCase();
+            arr[targetIdx] = isCorrect ? 1 : 2;
+            wordSpellingStates[key] = arr;
+            persistAllState(true);
+
+            renderWords({
+                wordLower: wordName.toLowerCase(),
+                examType: "spelling",
+                result: isCorrect ? "correct" : "wrong"
+            });
+        }
+
+        function clearAllBoxes() {
+            const prefix = `${currentPage}:`;
+
+            Object.keys(wordBoxStates).forEach((key) => {
+                if (key.startsWith(prefix)) {
+                    delete wordBoxStates[key];
+                }
+            });
+
+            Object.keys(wordSpellingStates).forEach((key) => {
+                if (key.startsWith(prefix)) {
+                    delete wordSpellingStates[key];
+                }
+            });
+
+            persistAllState(true);
+            renderWords();
+        }
+
+        function evaluatePassStatus(arr, rule) {
+            const checkedCount = arr.filter(v => v === 1).length;
+            const crossedCount = arr.filter(v => v === 2).length;
+            const remainingBoxes = arr.length - (checkedCount + crossedCount);
+
+            if (checkedCount >= rule.passRequired) {
+                return { text: `পাশ (${checkedCount}/${rule.passRequired})`, cls: "passed" };
+            }
+            if (checkedCount + remainingBoxes < rule.passRequired) {
+                return { text: `ফেল (${checkedCount}/${rule.passRequired})`, cls: "failed" };
+            }
+            return { text: `${checkedCount}/${rule.passRequired} লাগবে`, cls: "" };
+        }
+
+        function toggleAddPanel() {
+            const panel = document.getElementById("addWordPanel");
+            const isOpening = panel.style.display !== "block";
+            panel.style.display = isOpening ? "block" : "none";
+            document.getElementById("deleteWordPanel").style.display = "none";
+            if (isOpening) {
+                document.getElementById("newEnglishWord").focus();
+            }
+        }
+
+        function toggleDeletePanel() {
+            document.getElementById("deleteWordPanel").style.display = document.getElementById("deleteWordPanel").style.display === "block" ? "none" : "block";
+            document.getElementById("addWordPanel").style.display = "none";
+        }
+
+        function saveNewWords() {
+            if (isSavingWord) return;
+            isSavingWord = true;
+
+            try {
+                const engInput = document.getElementById("newEnglishWord");
+                const pronInput = document.getElementById("newPronunciation");
+                const meanInput = document.getElementById("newMeaning");
+
+                const eng = engInput.value.trim();
+                const pron = pronInput.value.trim();
+                const mean = meanInput.value.trim();
+
+                if (!eng || !mean) {
+                    alert("অনুগ্রহ করে অন্তত ইংরেজি শব্দ এবং অর্থ লিখুন।");
+                    return;
+                }
+
+                const engLower = eng.toLowerCase();
+
+                const existingMainPage = findWordLocationInMainPages(engLower);
+                if (existingMainPage) {
+                    alert(`"${eng}" শব্দটি ইতিমধ্যে "${existingMainPage}" পেজে রয়েছে! একটি শব্দ দুইবার যোগ করা যাবে না।`);
+                    return;
+                }
+
+                const existingBankPhrase = findWordLocationInWordBank(engLower);
+                if (existingBankPhrase !== null) {
+                    alert(`"${eng}" শব্দটি ইতিমধ্যে ডানপাশের শব্দভান্ডারের Phrase ${existingBankPhrase}-এ রয়েছে! সেখান থেকে "+ Add" ক্লিক করে নিয়ে আসুন।`);
+                    return;
+                }
+
+                deletedWords = deletedWords.filter(w => w.toLowerCase() !== engLower);
+
+                const formattedLine = `${eng} | ${pron} | ${mean}`;
+
+                const customLines = customWordData
+                    .split("\n")
+                    .map(l => l.trim())
+                    .filter(l => l !== "" && l.split("|")[0].trim().toLowerCase() !== engLower);
+
+                customLines.push(formattedLine);
+                customWordData = customLines.join("\n");
+
+                wordPages[engLower] = currentPage;
+                if (currentPage === 2) {
+                    wordArrivals[engLower] = Date.now();
+                } else {
+                    delete wordArrivals[engLower];
+                }
+
+                persistAllState(true);
+
+                wordData = getCombinedWordData();
+                processGroups();
+                applySearchFilter();
+                renderWordBank();
+
+                engInput.value = "";
+                pronInput.value = "";
+                meanInput.value = "";
+                toggleAddPanel();
+            } finally {
+                isSavingWord = false;
+            }
+        }
+
+        function deleteWord() {
+            const wordToDelete = document.getElementById("deleteWordInput").value.trim();
+            if (!wordToDelete) return;
+
+            deletedWords.push(wordToDelete);
+
+            let customLines = customWordData.trim().split("\n").filter(l => l.trim() !== "");
+            customLines = customLines.filter(line => {
+                let mainWord = line.split("|")[0].trim().toLowerCase();
+                return mainWord !== wordToDelete.toLowerCase();
+            });
+            customWordData = customLines.join("\n");
+
+            persistAllState(true);
+
+            wordData = getCombinedWordData();
+            processGroups();
+            applySearchFilter();
+            renderWordBank();
+
+            document.getElementById("deleteWordInput").value = "";
+            toggleDeletePanel();
+        }
+
+        let originalGroups = [];
+        let groups = [];
+
+        function processGroups() {
+            let allGroups = wordData
+                .trim()
+                .split("\n")
+                .filter(line => line.trim() !== "" && !line.trim().startsWith("|"))
+                .map((line, index) => {
+                    return {
+                        text: line.trim(),
+                        id: "word-" + index
+                    };
+                });
+
+            groups = allGroups.filter(item => {
+                let mainWord = item.text.split("|")[0].trim().toLowerCase();
+                let assignedPage = wordPages[mainWord] || 1;
+                return assignedPage === currentPage;
+            });
+
+            originalGroups = [...groups];
+        }
+
+        processGroups();
+
+        const topWordInputEl = document.getElementById("topWordInput");
+
+        function applySearchFilter(shouldRender = true) {
+            const query = topWordInputEl.value.trim().toLowerCase();
+            if (!query) {
+                groups = [...originalGroups];
+            } else {
+                groups = originalGroups.filter(g => g.text.toLowerCase().includes(query));
+            }
+            if (shouldRender) {
+                renderWords();
+            }
+        }
+
+        function handleSearchInput() {
+            applySearchFilter();
+        }
+
+        function randomizeWords() {
+            stopSingleWordLoop();
+            for (let i = groups.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const temp = groups[i];
+                groups[i] = groups[j];
+                groups[j] = temp;
+            }
+            renderWords();
+        }
+
+        function getCount(id) {
+            const savedCount = localStorage.getItem("english-count-" + id);
+            return savedCount ? parseInt(savedCount) : 0;
+        }
+
+        function increaseCount(id) {
+            let count = getCount(id);
+            count++;
+            localStorage.setItem("english-count-" + id, count);
+            const countElement = document.getElementById("count-" + id);
+            if (countElement) {
+                countElement.textContent = count + " বার";
+            }
+            if (typeof window.pushUserDataToFirestore === "function") {
+                window.pushUserDataToFirestore({
+                    wordPages,
+                    wordArrivals,
+                    wordBoxStates,
+                    wordSpellingStates,
+                    customWordData,
+                    deletedWords,
+                    wordBankPhrases,
+                    bankDataVersion: BANK_DATA_VERSION,
+                    counts: getAllCountsMap()
+                });
+            }
+        }
+
+        function resetSingleCount(id) {
+            localStorage.setItem("english-count-" + id, 0);
+            const countElement = document.getElementById("count-" + id);
+            if (countElement) {
+                countElement.textContent = "0 বার";
+            }
+            if (typeof window.pushUserDataToFirestore === "function") {
+                window.pushUserDataToFirestore({
+                    wordPages,
+                    wordArrivals,
+                    wordBoxStates,
+                    wordSpellingStates,
+                    customWordData,
+                    deletedWords,
+                    wordBankPhrases,
+                    bankDataVersion: BANK_DATA_VERSION,
+                    counts: getAllCountsMap()
+                });
+            }
+        }
+
+        function resetAllCounts() {
+            for (let i = 0; i < localStorage.length; i++) {
+                let key = localStorage.key(i);
+                if (key && key.startsWith("english-count-")) {
+                    localStorage.removeItem(key);
+                }
+            }
+            renderWords();
+            if (typeof window.pushUserDataToFirestore === "function") {
+                window.pushUserDataToFirestore({
+                    wordPages,
+                    wordArrivals,
+                    wordBoxStates,
+                    wordSpellingStates,
+                    customWordData,
+                    deletedWords,
+                    wordBankPhrases,
+                    bankDataVersion: BANK_DATA_VERSION,
+                    counts: {}
+                });
+            }
+        }
+
+        function createAudioFileName(text) {
+            return text.trim() + ".mp3";
+        }
+
+        function getAudioURL(fileName) {
+            return "audio/" + encodeURIComponent(fileName);
+        }
+
+        function escapeHTML(text) {
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function checkAudioExists(fileName) {
+            if (Object.prototype.hasOwnProperty.call(audioExistenceCache, fileName)) {
+                return Promise.resolve(audioExistenceCache[fileName]);
+            }
+            return new Promise(function(resolve) {
+                const audio = new Audio();
+                const url = getAudioURL(fileName);
+                let finished = false;
+                const timer = setTimeout(function() { done(false); }, 5000);
+
+                function done(exists) {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    audio.oncanplaythrough = null;
+                    audio.onloadedmetadata = null;
+                    audio.onerror = null;
+                    audio.onabort = null;
+                    audio.src = "";
+                    audioExistenceCache[fileName] = exists;
+                    resolve(exists);
+                }
+
+                audio.preload = "metadata";
+                audio.onloadedmetadata = function() { done(true); };
+                audio.oncanplaythrough = function() { done(true); };
+                audio.onerror = function() { done(false); };
+                audio.onabort = function() { done(false); };
+                audio.src = url;
+                audio.load();
+            });
+        }
+
+        function playMeaningAudio(fileName) {
+            if (currentMeaningAudio) {
+                currentMeaningAudio.pause();
+                currentMeaningAudio = null;
+            }
+            const audio = new Audio(getAudioURL(fileName));
+            currentMeaningAudio = audio;
+            audio.play().catch(function() {});
+        }
+
+        function startSingleWordLoop(englishFile, meaningFile, id) {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+
+            activeLoopId = id;
+            const btn = document.getElementById("play-button-" + id);
+            if (btn) {
+                btn.textContent = "⏹ Stop";
+                btn.classList.add("playing");
+            }
+
+            increaseCount(id);
+            playLoopSequence(englishFile, meaningFile, id);
+        }
+
+        function playLoopSequence(englishFile, meaningFile, id) {
+            if (activeLoopId !== id) return;
+
+            const engAudio = new Audio(getAudioURL(englishFile));
+            currentAudio = engAudio;
+
+            engAudio.play().then(() => {
+                engAudio.onended = function() {
+                    if (activeLoopId !== id) return;
+                    const meanAudio = new Audio(getAudioURL(meaningFile));
+                    currentAudio = meanAudio;
+
+                    meanAudio.play().then(() => {
+                        meanAudio.onended = function() {
+                            if (activeLoopId === id) {
+                                increaseCount(id);
+                                playLoopSequence(englishFile, meaningFile, id);
+                            }
+                        };
+                    }).catch(() => {
+                        if (activeLoopId === id) {
+                            increaseCount(id);
+                            playLoopSequence(englishFile, meaningFile, id);
+                        }
+                    });
+                };
+            }).catch(() => {
+                if (activeLoopId === id) {
+                    setTimeout(() => playLoopSequence(englishFile, meaningFile, id), 1000);
+                }
+            });
+        }
+
+        function setupMainMeaningAudio(meaningElement, meaningAudioFile) {
+            checkAudioExists(meaningAudioFile).then(function(exists) {
+                if (exists) {
+                    meaningElement.classList.add("audio-clickable");
+                    meaningElement.addEventListener("click", function(event) {
+                        event.stopPropagation();
+                        playMeaningAudio(meaningAudioFile);
+                    });
+                } else {
+                    meaningElement.classList.add("no-audio");
+                }
+            });
+        }
+
+        function renderWords(feedbackInfo = null) {
+            wordList.innerHTML = "";
+            let mainWordNumber = 0;
+            const boxRule = PAGE_BOX_RULES[currentPage] || null;
+
+            if (groups.length === 0) {
+                const emptyState = document.createElement("div");
+                emptyState.style.cssText = "background:#fff; border-radius:10px; padding:26px 18px; text-align:center; color:#666; font-size:15px; box-shadow:0 2px 6px rgba(0,0,0,0.06);";
+                emptyState.textContent = currentPage === 1
+                    ? "এই পেজে এখনো কোনো শব্দ নেই। ডানপাশের শব্দভান্ডার (Dictionary) বক্স থেকে '+ Add' ক্লিক করে শব্দ যোগ করুন।"
+                    : "এই পেজে এখনো কোনো শব্দ নেই।";
+                wordList.appendChild(emptyState);
+                return;
+            }
+
+            groups.forEach((group) => {
+                const groupElement = document.createElement("div");
+                groupElement.className = "word-group";
+                
+                const mainParts = group.text.split("|");
+                const mainWord = mainParts[0].trim();
+                const lowerMainWord = mainWord.toLowerCase();
+                groupElement.dataset.wordName = mainWord;
+
+                const mainPronunciation = mainParts[1] ? mainParts[1].trim() : "";
+                const mainMeaning = mainParts[2] ? mainParts[2].trim() : "";
+                const mainId = group.id;
+
+                mainWordNumber++;
+
+                const mainFile = createAudioFileName(mainWord);
+                const mainMeaningFile = createAudioFileName(mainMeaning);
+
+                const nextTargetPage = currentPage === TOTAL_PAGES ? 1 : currentPage + 1;
+                const previousTargetPage = currentPage === 1 ? TOTAL_PAGES : currentPage - 1;
+                const yellowClass = isEnglishWords1YellowDue(mainWord) ? " age-7days-yellow" : "";
+
+                const backButtonTitle = currentPage === 1
+                    ? "Return back to Dictionary"
+                    : `Move to ${PAGE_TITLES[previousTargetPage]}`;
+                const backButtonOnClick = currentPage === 1
+                    ? `event.stopPropagation(); returnWordToDictionary('${escapeHTML(mainWord)}')`
+                    : `event.stopPropagation(); moveWordToPage('${escapeHTML(mainWord)}', ${previousTargetPage})`;
+                
+                const mainRow = document.createElement("div");
+                mainRow.className = "main-word" + yellowClass;
+                mainRow.innerHTML = `
+                    <div class="word-text-line">
+                        <span class="number">${mainWordNumber}.</span>
+                        <span class="english" data-action="english" data-id="${mainId}" data-file="${escapeHTML(mainFile)}">
+                            ${escapeHTML(mainWord)}
+                        </span>
+                        ${mainPronunciation ? `<span class="dash-sep">-</span><span class="pronunciation">(${escapeHTML(mainPronunciation)})</span>` : ""}
+                        ${mainMeaning ? `<span class="dash-sep">-</span><span class="meaning" data-action="meaning" data-file="${escapeHTML(mainMeaningFile)}">${escapeHTML(mainMeaning)}</span>` : ""}
+                    </div>
+                    <div class="word-right-controls">
+                        <button type="button" class="play-button" id="play-button-${mainId}">
+                            ▶ Play
+                        </button>
+                        <span class="count-wrapper">
+                            <span class="play-count" id="count-${mainId}">
+                                ${getCount(mainId)} বার
+                            </span>
+                            <button type="button" class="single-reset-btn" title="Reset this word count to 0" onclick="event.stopPropagation(); resetSingleCount('${mainId}')">
+                                ↺
+                            </button>
+                        </span>
+                        <div class="page-move-controls">
+                            <button type="button" class="move-prev-page-btn" title="${backButtonTitle}" onclick="${backButtonOnClick}">
+                                ←
+                            </button>
+                            <button type="button" class="move-page-btn" title="Move to ${PAGE_TITLES[nextTargetPage]}" onclick="event.stopPropagation(); moveWordToPage('${escapeHTML(mainWord)}', ${nextTargetPage})">
+                                →
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                const englishSpan = mainRow.querySelector(".english");
+                const pronunciationSpan = mainRow.querySelector(".pronunciation");
+
+                function revealEnglishAndPronunciation(e) {
+                    e.stopPropagation();
+                    if (blurStep === 2 || blurStep === 3) {
+                        englishSpan.classList.add("english-revealed");
+                        if (blurStep === 2 && pronunciationSpan) {
+                            pronunciationSpan.classList.add("english-revealed");
+                        }
+                    }
+                    playMeaningAudio(mainFile);
+                    increaseCount(mainId);
+                }
+
+                englishSpan.addEventListener("click", revealEnglishAndPronunciation);
+                if (pronunciationSpan) {
+                    pronunciationSpan.addEventListener("click", revealEnglishAndPronunciation);
+                }
+
+                const meaningSpan = mainRow.querySelector(".meaning");
+                if (meaningSpan) {
+                    meaningSpan.addEventListener("click", function(e) {
+                        e.stopPropagation();
+                        if (blurStep === 1 || blurStep === 3) {
+                            meaningSpan.classList.add("revealed");
+                        }
+                    });
+                    setupMainMeaningAudio(meaningSpan, mainMeaningFile);
+                }
+
+                const playBtn = mainRow.querySelector(".play-button");
+                if (activeLoopId === mainId) {
+                    playBtn.textContent = "⏹ Stop";
+                    playBtn.classList.add("playing");
+                }
+
+                playBtn.addEventListener("click", function(e) {
+                    e.stopPropagation();
+                    if (activeLoopId === mainId) {
+                        stopSingleWordLoop();
+                    } else {
+                        stopSingleWordLoop();
+                        startSingleWordLoop(mainFile, mainMeaningFile, mainId);
+                    }
+                });
+
+                groupElement.appendChild(mainRow);
+
+                if (boxRule) {
+                    const boxArr = getWordBoxArray(mainWord, currentPage, boxRule.boxes);
+                    const statusInfo = evaluatePassStatus(boxArr, boxRule);
+                    const hasRemainingMeaning = boxArr.includes(0);
+
+                    const spellingArr = getWordSpellingBoxArray(mainWord, currentPage, boxRule.boxes);
+                    const spellingStatusInfo = evaluatePassStatus(spellingArr, boxRule);
+                    const hasRemainingSpelling = spellingArr.includes(0);
+
+                    const boxesBar = document.createElement("div");
+                    boxesBar.className = "attempt-boxes-bar";
+
+                    const spellingSection = document.createElement("div");
+                    spellingSection.className = "exam-section-block";
+
+                    const spellingExamRow = document.createElement("div");
+                    spellingExamRow.className = "exam-row";
+
+                    const spellingLeft = document.createElement("div");
+                    spellingLeft.className = "exam-left-side";
+
+                    const spellingLabel = document.createElement("span");
+                    spellingLabel.className = "exam-label";
+                    spellingLabel.textContent = "Spelling:";
+                    spellingLeft.appendChild(spellingLabel);
+
+                    const spellingBoxesGroup = document.createElement("div");
+                    spellingBoxesGroup.className = "attempt-boxes-group";
+
+                    spellingArr.forEach((stateVal, idx) => {
+                        const sBox = document.createElement("button");
+                        sBox.type = "button";
+                        sBox.className = "attempt-box" + (stateVal === 1 ? " checked" : (stateVal === 2 ? " crossed" : ""));
+                        sBox.title = `বক্স ${idx + 1}: ক্লিক করে টিক (✓), ক্রস (✕) বা খালি করুন`;
+                        sBox.textContent = stateVal === 1 ? "✓" : (stateVal === 2 ? "✕" : "");
+                        sBox.addEventListener("click", function(e) {
+                            e.stopPropagation();
+                            cycleSpellingBox(mainWord, currentPage, idx, boxRule.boxes);
+                        });
+                        spellingBoxesGroup.appendChild(sBox);
+                    });
+
+                    const spellingResetBtn = document.createElement("button");
+                    spellingResetBtn.type = "button";
+                    spellingResetBtn.className = "section-mini-reset-btn";
+                    spellingResetBtn.textContent = "↺ Reset";
+                    spellingResetBtn.title = "শুধু এই শব্দের Spelling ঘরগুলো রিসেট করুন";
+                    spellingResetBtn.addEventListener("click", function(e) {
+                        e.stopPropagation();
+                        resetWordSpellingBoxes(mainWord, currentPage);
+                    });
+                    spellingBoxesGroup.appendChild(spellingResetBtn);
+
+                    spellingLeft.appendChild(spellingBoxesGroup);
+                    spellingExamRow.appendChild(spellingLeft);
+
+                    if (!boxRule.hideStatusBadge) {
+                        const spellingBadgeEl = document.createElement("span");
+                        spellingBadgeEl.className = "pass-status-badge" + (spellingStatusInfo.cls ? " " + spellingStatusInfo.cls : "");
+                        spellingBadgeEl.textContent = spellingStatusInfo.text;
+                        spellingExamRow.appendChild(spellingBadgeEl);
+                    }
+
+                    spellingSection.appendChild(spellingExamRow);
+
+                    const spellingInputRow = document.createElement("div");
+                    spellingInputRow.className = "test-input-row";
+
+                    const spellInput = document.createElement("input");
+                    spellInput.type = "text";
+                    spellInput.className = "exam-test-input";
+                    spellInput.placeholder = hasRemainingSpelling
+                        ? "এখানে ইংরেজি বানানটি লিখে Enter চাপুন..."
+                        : "সবগুলো স্পেলিং পরীক্ষা সম্পন্ন হয়েছে";
+                    spellInput.disabled = !hasRemainingSpelling;
+
+                    spellInput.addEventListener("focus", function() {
+                        groupElement.classList.add("spelling-active");
+                    });
+
+                    spellInput.addEventListener("blur", function() {
+                        groupElement.classList.remove("spelling-active");
+                    });
+
+                    spellInput.addEventListener("keydown", function(e) {
+                        if (e.key === "Enter") {
+                            e.preventDefault();
+                            submitSpellingAttempt(mainWord, currentPage, boxRule.boxes, spellInput.value);
+                        }
+                    });
+
+                    const spellCheckBtn = document.createElement("button");
+                    spellCheckBtn.type = "button";
+                    spellCheckBtn.className = "exam-check-btn";
+                    spellCheckBtn.textContent = "Check";
+                    spellCheckBtn.disabled = !hasRemainingSpelling;
+                    spellCheckBtn.addEventListener("click", function(e) {
+                        e.stopPropagation();
+                        submitSpellingAttempt(mainWord, currentPage, boxRule.boxes, spellInput.value);
+                    });
+
+                    spellingInputRow.appendChild(spellInput);
+                    spellingInputRow.appendChild(spellCheckBtn);
+
+                    if (feedbackInfo && feedbackInfo.wordLower === lowerMainWord && feedbackInfo.examType === "spelling") {
+                        const feedbackSpan = document.createElement("span");
+                        feedbackSpan.className = "exam-feedback-msg";
+                        if (feedbackInfo.result === "correct") {
+                            feedbackSpan.style.color = "#155724";
+                            feedbackSpan.textContent = "✓ বানান সঠিক হয়েছে!";
+                        } else {
+                            feedbackSpan.style.color = "#721c24";
+                            feedbackSpan.textContent = "✕ বানান ভুল হয়েছে!";
+                        }
+                        spellingInputRow.appendChild(feedbackSpan);
+                    }
+
+                    spellingSection.appendChild(spellingInputRow);
+                    boxesBar.appendChild(spellingSection);
+
+                    const meaningSection = document.createElement("div");
+                    meaningSection.className = "exam-section-block";
+
+                    const meaningExamRow = document.createElement("div");
+                    meaningExamRow.className = "exam-row";
+
+                    const meaningLeft = document.createElement("div");
+                    meaningLeft.className = "exam-left-side";
+
+                    const meaningLabel = document.createElement("span");
+                    meaningLabel.className = "exam-label";
+                    meaningLabel.textContent = "Meaning:";
+                    meaningLeft.appendChild(meaningLabel);
+
+                    const boxesGroup = document.createElement("div");
+                    boxesGroup.className = "attempt-boxes-group";
+
+                    boxArr.forEach((stateVal, idx) => {
+                        const boxBtn = document.createElement("button");
+                        boxBtn.type = "button";
+                        boxBtn.className = "attempt-box" + (stateVal === 1 ? " checked" : (stateVal === 2 ? " crossed" : ""));
+                        boxBtn.title = `বক্স ${idx + 1}: ক্লিক করে টিক (✓), ক্রস (✕) বা খালি করুন`;
+                        boxBtn.textContent = stateVal === 1 ? "✓" : (stateVal === 2 ? "✕" : "");
+                        boxBtn.addEventListener("click", function(e) {
+                            e.stopPropagation();
+                            cycleAttemptBox(mainWord, currentPage, idx, boxRule.boxes);
+                        });
+                        boxesGroup.appendChild(boxBtn);
+                    });
+
+                    const meaningResetBtn = document.createElement("button");
+                    meaningResetBtn.type = "button";
+                    meaningResetBtn.className = "section-mini-reset-btn";
+                    meaningResetBtn.textContent = "↺ Reset";
+                    meaningResetBtn.title = "শুধু এই শব্দের Meaning ঘরগুলো রিসেট করুন";
+                    meaningResetBtn.addEventListener("click", function(e) {
+                        e.stopPropagation();
+                        resetWordMeaningBoxes(mainWord, currentPage);
+                    });
+                    boxesGroup.appendChild(meaningResetBtn);
+
+                    meaningLeft.appendChild(boxesGroup);
+                    meaningExamRow.appendChild(meaningLeft);
+
+                    if (!boxRule.hideStatusBadge) {
+                        const badgeEl = document.createElement("span");
+                        badgeEl.className = "pass-status-badge" + (statusInfo.cls ? " " + statusInfo.cls : "");
+                        badgeEl.textContent = statusInfo.text;
+                        meaningExamRow.appendChild(badgeEl);
+                    }
+
+                    meaningSection.appendChild(meaningExamRow);
+
+                    const meaningInputRow = document.createElement("div");
+                    meaningInputRow.className = "test-input-row";
+
+                    const meaningInput = document.createElement("input");
+                    meaningInput.type = "text";
+                    meaningInput.className = "exam-test-input";
+                    meaningInput.placeholder = hasRemainingMeaning
+                        ? "এখানে বাংলা অর্থটি লিখে Enter চাপুন..."
+                        : "সবগুলো অর্থের পরীক্ষা সম্পন্ন হয়েছে";
+                    meaningInput.disabled = !hasRemainingMeaning;
+
+                    meaningInput.addEventListener("focus", function() {
+                        groupElement.classList.add("meaning-active");
+                    });
+
+                    meaningInput.addEventListener("blur", function() {
+                        groupElement.classList.remove("meaning-active");
+                    });
+
+                    meaningInput.addEventListener("keydown", function(e) {
+                        if (e.key === "Enter") {
+                            e.preventDefault();
+                            submitMeaningAttempt(mainWord, mainMeaning, currentPage, boxRule.boxes, meaningInput.value);
+                        }
+                    });
+
+                    const meaningCheckBtn = document.createElement("button");
+                    meaningCheckBtn.type = "button";
+                    meaningCheckBtn.className = "exam-check-btn";
+                    meaningCheckBtn.textContent = "Check";
+                    meaningCheckBtn.disabled = !hasRemainingMeaning;
+                    meaningCheckBtn.addEventListener("click", function(e) {
+                        e.stopPropagation();
+                        submitMeaningAttempt(mainWord, mainMeaning, currentPage, boxRule.boxes, meaningInput.value);
+                    });
+
+                    meaningInputRow.appendChild(meaningInput);
+                    meaningInputRow.appendChild(meaningCheckBtn);
+
+                    if (feedbackInfo && feedbackInfo.wordLower === lowerMainWord && feedbackInfo.examType === "meaning") {
+                        const mFeedbackSpan = document.createElement("span");
+                        mFeedbackSpan.className = "exam-feedback-msg";
+                        if (feedbackInfo.result === "correct") {
+                            mFeedbackSpan.style.color = "#155724";
+                            mFeedbackSpan.textContent = "✓ অর্থ সঠিক হয়েছে!";
+                        } else {
+                            mFeedbackSpan.style.color = "#721c24";
+                            mFeedbackSpan.textContent = "✕ অর্থ ভুল হয়েছে!";
+                        }
+                        meaningInputRow.appendChild(mFeedbackSpan);
+                    }
+
+                    meaningSection.appendChild(meaningInputRow);
+                    boxesBar.appendChild(meaningSection);
+
+                    groupElement.appendChild(boxesBar);
+
+                    if (feedbackInfo && feedbackInfo.wordLower === lowerMainWord) {
+                        setTimeout(() => {
+                            if (feedbackInfo.examType === "meaning" && hasRemainingMeaning) {
+                                meaningInput.focus();
+                            } else if (feedbackInfo.examType === "spelling" && hasRemainingSpelling) {
+                                spellInput.focus();
+                            }
+                        }, 0);
+                    }
+                }
+
+                wordList.appendChild(groupElement);
+            });
+        }
+
+        updateTopTabsHighlight();
+        renderWords();
+        renderPhraseTabs();
+        renderWordBank();
+        loadAllPhraseTextFiles(false);
+
+    </script>
+
+    <!-- Firebase Authentication & Firestore Cloud Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            sendPasswordResetEmail,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCzD-_gpEOcHu8oNoZXtU3ydpTCvRenJoM",
+            authDomain: "english-67f55.firebaseapp.com",
+            projectId: "english-67f55",
+            storageBucket: "english-67f55.firebasestorage.app",
+            messagingSenderId: "927310066181",
+            appId: "1:927310066181:web:021ee499157ab77ab7626c",
+            measurementId: "G-5Z8HKZXQ8R"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let syncTimer = null;
+
+        const landingStatusEl = document.getElementById("landingStatusText");
+
+        function setLandingStatus(text, color = "#555") {
+            if (landingStatusEl) {
+                landingStatusEl.textContent = text;
+                landingStatusEl.style.color = color;
+            }
+        }
+
+        window.handleSignUp = async function (emailArg, passwordArg) {
+            const email = (emailArg ?? document.getElementById("landingEmail").value).trim();
+            const password = passwordArg ?? document.getElementById("landingPassword").value;
+            if (!email || password.length < 6) {
+                setLandingStatus("সঠিক ইমেইল এবং অন্তত ৬ অক্ষরের পাসওয়ার্ড দিন।", "#a94442");
+                return;
+            }
+            try {
+                setLandingStatus("অ্যাকাউন্ট তৈরি হচ্ছে...", "#0275d8");
+                await createUserWithEmailAndPassword(auth, email, password);
+            } catch (err) {
+                setLandingStatus("Sign Up সমস্যা: " + err.message, "#a94442");
+            }
+        };
+
+        window.handleLogin = async function (emailArg, passwordArg) {
+            const email = (emailArg ?? document.getElementById("landingEmail").value).trim();
+            const password = passwordArg ?? document.getElementById("landingPassword").value;
+            if (!email || !password) {
+                setLandingStatus("ইমেইল এবং পাসওয়ার্ড দিন।", "#a94442");
+                return;
+            }
+            try {
+                setLandingStatus("লগইন হচ্ছে...", "#0275d8");
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (err) {
+                setLandingStatus("লগইন সমস্যা: " + err.message, "#a94442");
+            }
+        };
+
+        window.handleForgotPassword = async function (emailArg) {
+            const email = (emailArg ?? document.getElementById("landingEmail").value).trim();
+            if (!email) {
+                setLandingStatus("রিসেট লিংক পাঠাতে সঠিক ইমেইল দিন।", "#a94442");
+                return;
+            }
+            try {
+                setLandingStatus("পাসওয়ার্ড রিসেট লিংক পাঠানো হচ্ছে...", "#0275d8");
+                await sendPasswordResetEmail(auth, email);
+                setLandingStatus(`${email} ঠিকানায় পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। Inbox বা Spam ফোল্ডার চেক করুন।`, "#155724");
+            } catch (err) {
+                setLandingStatus("রিসেট লিংক পাঠানো যায়নি: " + err.message, "#a94442");
+            }
+        };
+
+        window.handleLogout = async function () {
+            await signOut(auth);
+        };
+
+        async function writePayloadToCloud(payload) {
+            if (!currentUser) return;
+            try {
+                const userDocRef = doc(db, "user_vocab_data", currentUser.uid);
+                await setDoc(userDocRef, {
+                    uid: currentUser.uid,
+                    email: currentUser.email || "",
+                    wordPages: payload.wordPages || {},
+                    wordArrivals: payload.wordArrivals || {},
+                    wordBoxStates: payload.wordBoxStates || {},
+                    wordSpellingStates: payload.wordSpellingStates || {},
+                    customWordData: payload.customWordData || "",
+                    deletedWords: payload.deletedWords || [],
+                    wordBankPhrases: payload.wordBankPhrases || wordBankPhrases,
+                    bankDataVersion: BANK_DATA_VERSION,
+                    counts: payload.counts || {},
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Firestore save error:", err);
+            }
+        }
+
+        window.pushUserDataToFirestore = function (payload) {
+            if (!currentUser) return;
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(() => {
+                writePayloadToCloud(payload);
+            }, 400);
+        };
+
+        window.syncNowToCloud = async function () {
+            if (!currentUser) return;
+            await writePayloadToCloud({
+                wordPages,
+                wordArrivals,
+                wordBoxStates,
+                wordSpellingStates,
+                customWordData,
+                deletedWords,
+                wordBankPhrases,
+                bankDataVersion: BANK_DATA_VERSION,
+                counts: getAllCountsMap()
+            });
+        };
+
+        async function loadUserDataFromCloud(user) {
+            try {
+                const userDocRef = doc(db, "user_vocab_data", user.uid);
+                const snap = await getDoc(userDocRef);
+
+                if (snap.exists()) {
+                    const data = snap.data();
+
+                    wordPages = data.wordPages || {};
+                    wordArrivals = data.wordArrivals || {};
+                    wordBoxStates = data.wordBoxStates || {};
+                    wordSpellingStates = data.wordSpellingStates || {};
+                    customWordData = data.customWordData || "";
+                    deletedWords = Array.isArray(data.deletedWords) ? data.deletedWords : [];
+
+                    if (
+                        data.bankDataVersion === BANK_DATA_VERSION &&
+                        data.wordBankPhrases &&
+                        typeof data.wordBankPhrases === "object"
+                    ) {
+                        wordBankPhrases = sanitizeWordBankObject(data.wordBankPhrases);
+                        lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
+                        localStorage.setItem("english-word-bank-phrases", JSON.stringify(wordBankPhrases));
+                    }
+
+                    localStorage.setItem("english-word-pages", JSON.stringify(wordPages));
+                    localStorage.setItem("english-word-arrivals", JSON.stringify(wordArrivals));
+                    localStorage.setItem("english-word-box-states", JSON.stringify(wordBoxStates));
+                    localStorage.setItem("english-word-spelling-states", JSON.stringify(wordSpellingStates));
+                    localStorage.setItem("english-custom-word-data", customWordData);
+                    localStorage.setItem("english-deleted-words", JSON.stringify(deletedWords));
+
+                    if (data.counts) {
+                        applyCountsMap(data.counts);
+                    }
+
+                    wordData = getCombinedWordData();
+                    processGroups();
+                    applySearchFilter();
+                    renderWordBank();
+                    await loadAllPhraseTextFiles(true);
+                } else {
+                    await writePayloadToCloud({
+                        wordPages,
+                        wordArrivals,
+                        wordBoxStates,
+                        wordSpellingStates,
+                        customWordData,
+                        deletedWords,
+                        wordBankPhrases,
+                        bankDataVersion: BANK_DATA_VERSION,
+                        counts: getAllCountsMap()
+                    });
+                    await loadAllPhraseTextFiles(true);
+                }
+            } catch (err) {
+                console.error("Firestore load error:", err);
+            }
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            if (user) {
+                setAppLoggedInView(true);
+                setLandingStatus("");
+                await loadUserDataFromCloud(user);
+            } else {
+                currentUser = null;
+                setAppLoggedInView(false);
+            }
+        });
+    </script>
+
+</body>
+
+</html>
