@@ -623,8 +623,9 @@
 
 
         .meaning.no-audio {
-            color: #000;
+            color: #000 !important;
             cursor: default;
+            text-decoration: none !important;
         }
 
 
@@ -1169,7 +1170,7 @@
     <div id="mainAppSection" class="app-shell" style="display: none;">
 
         <div class="app-top-bar" style="gap: 10px;">
-            <span id="cloudSyncBadge" style="font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; background: #e9ecef; color: #333;">Cloud: Connecting...</span>
+            <span id="cloudSyncBadge" style="display: none; font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; background: #e9ecef; color: #333;"></span>
             <button type="button" class="cloud-btn danger" onclick="handleLogout()">Logout</button>
         </div>
 
@@ -1367,6 +1368,30 @@
         let wordSpellingStates = {};
         let customWordData = "";
         let deletedWords = [];
+
+        // Optional known Bangla audio file list (without or with .mp3) loaded from audio/manifest.json or window.BANGLA_AUDIO_FILES
+        let knownBanglaAudioNames = new Set(
+            Array.isArray(window.BANGLA_AUDIO_FILES) ? window.BANGLA_AUDIO_FILES : []
+        );
+        // Cache of verified existing audio URLs so missing files are not shown as available
+        const verifiedAudioExistsCache = new Map();
+
+        async function loadBanglaAudioManifest() {
+            try {
+                const res = await fetch("./audio/manifest.json?t=" + Date.now(), { cache: "no-store" });
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = Array.isArray(data) ? data : (Array.isArray(data && data.files) ? data.files : []);
+                list.forEach(name => {
+                    if (typeof name === "string" && name.trim()) {
+                        knownBanglaAudioNames.add(name.trim());
+                    }
+                });
+                verifiedAudioExistsCache.clear();
+                renderWords();
+            } catch (e) {}
+        }
+        loadBanglaAudioManifest();
 
         function createEmptyWordBank() {
             const bank = {};
@@ -2128,8 +2153,12 @@
 
         function getCharSimilarity(a, b) {
             if (!a || !b) return 0;
-            const setA = new Set(a.replace(/\s+/g, "").split(""));
-            const setB = new Set(b.replace(/\s+/g, "").split(""));
+            const cleanA = a.replace(/\s+/g, "");
+            const cleanB = b.replace(/\s+/g, "");
+            if (!cleanA || !cleanB) return 0;
+
+            const setA = new Set(cleanA.split(""));
+            const setB = new Set(cleanB.split(""));
             let common = 0;
             setA.forEach(ch => {
                 if (setB.has(ch)) common++;
@@ -2480,44 +2509,138 @@
             return String(text || "").trim() + ".mp3";
         }
 
-        function getAudioCandidateURLs(fileName) {
+        function stripAudioExt(name) {
+            return String(name || "").trim().replace(/\.mp3$/i, "").trim();
+        }
+
+        function findBestMatchingBanglaAudioFile(targetMeaning) {
+            const cleanTarget = normalizeMeaningText(stripAudioExt(targetMeaning));
+            if (!cleanTarget) return null;
+
+            const candidatePool = new Set(knownBanglaAudioNames);
+            if (Array.isArray(window.BANGLA_AUDIO_FILES)) {
+                window.BANGLA_AUDIO_FILES.forEach(f => {
+                    if (typeof f === "string" && f.trim()) candidatePool.add(f.trim());
+                });
+            }
+
+            let bestFile = null;
+            let bestScore = 0;
+
+            candidatePool.forEach(fileEntry => {
+                const base = normalizeMeaningText(stripAudioExt(fileEntry));
+                if (!base) return;
+                const score = getCharSimilarity(cleanTarget, base);
+                if (score >= 0.5 && score > bestScore) {
+                    bestScore = score;
+                    bestFile = base + ".mp3";
+                }
+            });
+
+            return bestFile;
+        }
+
+        function getAudioCandidateURLs(fileName, options = {}) {
+            const { allowBanglaSimilarityMatch = false } = options;
             const cleanName = String(fileName || "").trim();
             if (!cleanName) return [];
 
-            const dotIdx = cleanName.lastIndexOf(".");
-            const baseName = (dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName).trim();
-            const ext = dotIdx > 0 ? cleanName.slice(dotIdx).toLowerCase() : ".mp3";
-
-            const hasNonAscii = /[^\u0000-\u007F]/.test(baseName);
-            let variants = [];
-
-            if (hasNonAscii) {
-                const altWao1 = baseName.replace(/ওয়া/g, "ওয়া");
-                const altWao2 = baseName.replace(/ওয়া/g, "ওয়া");
-                const rawList = [
-                    baseName,
-                    baseName.normalize("NFC"),
-                    baseName.normalize("NFD"),
-                    altWao1,
-                    altWao1.normalize("NFC"),
-                    altWao1.normalize("NFD"),
-                    altWao2,
-                    altWao2.normalize("NFC"),
-                    altWao2.normalize("NFD")
-                ];
-                variants = rawList.map(b => b.trim() + ext);
-            } else {
-                variants = [
-                    cleanName,
-                    baseName + ext,
-                    baseName.toLowerCase() + ext,
-                    baseName.charAt(0).toUpperCase() + baseName.slice(1).toLowerCase() + ext,
-                    baseName.toUpperCase() + ext
-                ];
+            const namesToTry = [cleanName];
+            if (allowBanglaSimilarityMatch) {
+                const matchedFile = findBestMatchingBanglaAudioFile(cleanName);
+                if (matchedFile && !namesToTry.includes(matchedFile)) {
+                    namesToTry.push(matchedFile);
+                }
             }
 
-            const uniqueVariants = Array.from(new Set(variants.filter(Boolean)));
-            return uniqueVariants.map(v => "audio/" + encodeURIComponent(v));
+            const allUrls = [];
+
+            namesToTry.forEach(currentName => {
+                const dotIdx = currentName.lastIndexOf(".");
+                const baseName = (dotIdx > 0 ? currentName.slice(0, dotIdx) : currentName).trim();
+                const ext = dotIdx > 0 ? currentName.slice(dotIdx).toLowerCase() : ".mp3";
+
+                const hasNonAscii = /[^\u0000-\u007F]/.test(baseName);
+                let variants = [];
+
+                if (hasNonAscii) {
+                    const altWao1 = baseName.replace(/ওয়া/g, "ওয়া");
+                    const altWao2 = baseName.replace(/ওয়া/g, "ওয়া");
+                    const rawList = [
+                        baseName,
+                        baseName.normalize("NFC"),
+                        baseName.normalize("NFD"),
+                        altWao1,
+                        altWao1.normalize("NFC"),
+                        altWao1.normalize("NFD"),
+                        altWao2,
+                        altWao2.normalize("NFC"),
+                        altWao2.normalize("NFD")
+                    ];
+                    variants = rawList.map(b => b.trim() + ext);
+                } else {
+                    variants = [
+                        currentName,
+                        baseName + ext,
+                        baseName.toLowerCase() + ext,
+                        baseName.charAt(0).toUpperCase() + baseName.slice(1).toLowerCase() + ext,
+                        baseName.toUpperCase() + ext
+                    ];
+                }
+
+                variants.forEach(v => {
+                    if (!v) return;
+                    const url = "audio/" + encodeURIComponent(v);
+                    if (!allUrls.includes(url)) {
+                        allUrls.push(url);
+                    }
+                });
+            });
+
+            return allUrls;
+        }
+
+        function checkAudioUrlExists(url) {
+            if (verifiedAudioExistsCache.has(url)) {
+                return Promise.resolve(verifiedAudioExistsCache.get(url));
+            }
+            return new Promise((resolve) => {
+                const testAudio = new Audio();
+                let settled = false;
+                const finish = (exists) => {
+                    if (settled) return;
+                    settled = true;
+                    verifiedAudioExistsCache.set(url, exists);
+                    testAudio.src = "";
+                    resolve(exists);
+                };
+                testAudio.preload = "metadata";
+                testAudio.onloadedmetadata = () => finish(true);
+                testAudio.oncanplaythrough = () => finish(true);
+                testAudio.onerror = () => finish(false);
+                setTimeout(() => finish(false), 1800);
+                testAudio.src = url;
+            });
+        }
+
+        async function hasAvailableBanglaMeaningAudio(meaningFile) {
+            if (!meaningFile) return false;
+            const candidates = getAudioCandidateURLs(meaningFile, { allowBanglaSimilarityMatch: true });
+            if (candidates.length === 0) return false;
+
+            const baseClean = normalizeMeaningText(stripAudioExt(meaningFile));
+            for (const f of knownBanglaAudioNames) {
+                const fBase = normalizeMeaningText(stripAudioExt(f));
+                if (fBase === baseClean || getCharSimilarity(baseClean, fBase) >= 0.5) {
+                    return true;
+                }
+            }
+
+            for (const url of candidates) {
+                const ok = await checkAudioUrlExists(url);
+                if (ok) return true;
+            }
+            return false;
         }
 
         function playAudioFromCandidates(candidates, onEndedCallback = null, onFailCallback = null) {
@@ -2586,7 +2709,7 @@
                 currentMeaningAudio.pause();
                 currentMeaningAudio = null;
             }
-            const candidates = getAudioCandidateURLs(fileName);
+            const candidates = getAudioCandidateURLs(fileName, { allowBanglaSimilarityMatch: true });
             if (candidates.length === 0) return;
 
             currentMeaningAudio = playAudioFromCandidates(candidates, null, null);
@@ -2612,7 +2735,7 @@
         function playLoopSequence(englishFile, meaningFile, id) {
             if (activeLoopId !== id) return;
 
-            const engCandidates = getAudioCandidateURLs(englishFile);
+            const engCandidates = getAudioCandidateURLs(englishFile, { allowBanglaSimilarityMatch: false });
             if (engCandidates.length === 0) {
                 stopSingleWordLoop();
                 return;
@@ -2621,7 +2744,9 @@
             const playMeaningPart = () => {
                 if (activeLoopId !== id) return;
 
-                const meanCandidates = meaningFile ? getAudioCandidateURLs(meaningFile) : [];
+                const meanCandidates = meaningFile
+                    ? getAudioCandidateURLs(meaningFile, { allowBanglaSimilarityMatch: true })
+                    : [];
                 if (meanCandidates.length === 0) {
                     if (activeLoopId === id) {
                         increaseCount(id);
@@ -2660,10 +2785,27 @@
 
         function setupMainMeaningAudio(meaningElement, meaningAudioFile) {
             if (!meaningElement || !meaningAudioFile) return;
-            meaningElement.classList.add("audio-clickable");
-            meaningElement.addEventListener("click", function(event) {
-                event.stopPropagation();
-                playMeaningAudio(meaningAudioFile);
+
+            meaningElement.classList.remove("audio-clickable");
+            meaningElement.classList.add("no-audio");
+
+            hasAvailableBanglaMeaningAudio(meaningAudioFile).then((exists) => {
+                if (!meaningElement.isConnected) return;
+                if (exists) {
+                    meaningElement.classList.remove("no-audio");
+                    meaningElement.classList.add("audio-clickable");
+                    if (!meaningElement.dataset.audioBound) {
+                        meaningElement.dataset.audioBound = "1";
+                        meaningElement.addEventListener("click", function(event) {
+                            event.stopPropagation();
+                            if (!meaningElement.classList.contains("audio-clickable")) return;
+                            playMeaningAudio(meaningAudioFile);
+                        });
+                    }
+                } else {
+                    meaningElement.classList.remove("audio-clickable");
+                    meaningElement.classList.add("no-audio");
+                }
             });
         }
 
@@ -2717,7 +2859,7 @@
                             ${escapeHTML(mainWord)}
                         </span>
                         ${mainPronunciation ? `<span class="dash-sep">-</span><span class="pronunciation">(${escapeHTML(mainPronunciation)})</span>` : ""}
-                        ${mainMeaning ? `<span class="dash-sep">-</span><span class="meaning" data-action="meaning" data-file="${escapeHTML(mainMeaningFile)}">${escapeHTML(mainMeaning)}</span>` : ""}
+                        ${mainMeaning ? `<span class="dash-sep">-</span><span class="meaning no-audio" data-action="meaning" data-file="${escapeHTML(mainMeaningFile)}">${escapeHTML(mainMeaning)}</span>` : ""}
                     </div>
                     <div class="word-right-controls">
                         <button type="button" class="play-button" id="play-button-${escapeHTML(mainId)}">
@@ -3234,14 +3376,18 @@
 
         function setCloudBadge(text, bg, color) {
             const badge = document.getElementById("cloudSyncBadge");
-            if (badge) {
-                badge.textContent = text;
-                badge.style.background = bg;
-                badge.style.color = color;
+            if (!badge) return;
+            if (!text || text === "Cloud: Saved ✓") {
+                badge.textContent = "";
+                badge.style.display = "none";
+                return;
             }
+            badge.style.display = "inline-block";
+            badge.textContent = text;
+            badge.style.background = bg;
+            badge.style.color = color;
         }
 
-        // wordBankPhrases is kept in local state / .txt files rather than Firestore doc to stay well under Firestore's 1 MB document limit
         function sanitizePayloadForFirestore(payload, activeUid, activeEmail) {
             const safePayload = payload && typeof payload === "object" ? payload : {};
 
@@ -3307,12 +3453,9 @@
             const docBody = sanitizePayloadForFirestore(payload, activeUid, activeEmail);
 
             try {
-                if (currentUser && currentUser.uid === activeUid) {
-                    setCloudBadge("Cloud: Saving...", "#fff3cd", "#856404");
-                }
                 await setDoc(userDocRef, docBody, { merge: true });
                 if (currentUser && currentUser.uid === activeUid) {
-                    setCloudBadge("Cloud: Saved ✓", "#d4edda", "#155724");
+                    setCloudBadge("", "", "");
                 }
             } catch (err) {
                 console.error("Firestore save error:", err.code, err.message, docBody);
@@ -3353,7 +3496,6 @@
             }
 
             try {
-                setCloudBadge("Cloud: Loading...", "#fff3cd", "#856404");
                 const userDocRef = doc(db, "user_vocab_data", targetUid);
                 const snap = await getDoc(userDocRef);
 
@@ -3367,7 +3509,7 @@
                     if (typeof window.finishAccountSwitch === "function") {
                         window.finishAccountSwitch();
                     }
-                    setCloudBadge("Cloud: Synced ✓", "#d4edda", "#155724");
+                    setCloudBadge("", "", "");
                     await loadAllPhraseTextFiles(true);
                 } else {
                     const freshData = {
