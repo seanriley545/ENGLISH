@@ -310,27 +310,11 @@
         }
 
 
-        .control-button {
-            padding: 9px 15px;
-            border: none;
-            border-radius: 7px;
-            background: #333;
-            color: white;
-            font-size: 14px;
-            cursor: pointer;
-        }
-
-
-        .control-button:hover {
-            background: #555;
-        }
-
-
         .reset-container {
             width: 100%;
             margin: 0 auto 20px;
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(4, 1fr);
             gap: 6px;
         }
 
@@ -370,51 +354,6 @@
             .reset-container {
                 grid-template-columns: repeat(2, 1fr);
             }
-        }
-
-
-        /* Action Panels */
-        .action-panel {
-            width: 100%;
-            margin: 0 auto 20px;
-            background: white;
-            padding: 15px;
-            border-radius: 10px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-            display: none;
-        }
-
-        .action-panel textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 7px;
-            font-size: 14px;
-            margin-bottom: 10px;
-            resize: vertical;
-            outline: none;
-            font-family: monospace;
-        }
-
-        .add-inputs-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .add-inputs-row input {
-            flex: 1;
-            min-width: 180px;
-            padding: 10px 12px;
-            border: 1px solid #ccc;
-            border-radius: 7px;
-            font-size: 15px;
-            outline: none;
-        }
-
-        .add-inputs-row input:focus {
-            border-color: #333;
         }
 
 
@@ -1212,22 +1151,6 @@
                     <button
                         type="button"
                         class="reset-button"
-                        onclick="toggleAddPanel()"
-                    >
-                        ➕ Add Words
-                    </button>
-
-                    <button
-                        type="button"
-                        class="reset-button"
-                        onclick="toggleDeletePanel()"
-                    >
-                        🗑️ Delete Words
-                    </button>
-
-                    <button
-                        type="button"
-                        class="reset-button"
                         onclick="randomizeWords()"
                     >
                         🔀 Random
@@ -1261,26 +1184,6 @@
                         English Blur
                     </button>
 
-                </div>
-
-
-                <!-- Add Words Panel -->
-                <div class="action-panel" id="addWordPanel">
-                    <h3 style="margin-top: 0; font-size: 16px;">Add New Word</h3>
-                    <div class="add-inputs-row">
-                        <input type="text" id="newEnglishWord" placeholder="English Word (e.g. Abet)" onkeydown="if(event.key==='Enter') { event.preventDefault(); saveNewWords(); }">
-                        <input type="text" id="newPronunciation" placeholder="উচ্চারণ (e.g. অ্যাবেট)" onkeydown="if(event.key==='Enter') { event.preventDefault(); saveNewWords(); }">
-                        <input type="text" id="newMeaning" placeholder="অর্থ (e.g. ভুল কাজে উৎসাহ দেওয়া)" onkeydown="if(event.key==='Enter') { event.preventDefault(); saveNewWords(); }">
-                    </div>
-                    <button type="button" class="control-button" onclick="saveNewWords()">Save</button>
-                </div>
-
-
-                <!-- Delete Words Panel -->
-                <div class="action-panel" id="deleteWordPanel">
-                    <h3 style="margin-top: 0; font-size: 16px;">Delete Word</h3>
-                    <textarea id="deleteWordInput" rows="3" placeholder="Type word to delete (e.g. Accordion)"></textarea>
-                    <button type="button" class="control-button" style="background: #a94442;" onclick="deleteWord()">Delete</button>
                 </div>
 
 
@@ -1371,7 +1274,6 @@
         let currentPage = 1;
         let currentPhrase = 1;
         let blurStep = 0;
-        let isSavingWord = false;
         let authMode = "login";
         let activeAccountUid = null;
         let isCloudHydrating = false;
@@ -2299,113 +2201,6 @@
                 return { text: `ফেল (${checkedCount}/${rule.passRequired})`, cls: "failed" };
             }
             return { text: `${checkedCount}/${rule.passRequired} লাগবে`, cls: "" };
-        }
-
-        function toggleAddPanel() {
-            const panel = document.getElementById("addWordPanel");
-            const isOpening = panel.style.display !== "block";
-            panel.style.display = isOpening ? "block" : "none";
-            document.getElementById("deleteWordPanel").style.display = "none";
-            if (isOpening) {
-                document.getElementById("newEnglishWord").focus();
-            }
-        }
-
-        function toggleDeletePanel() {
-            document.getElementById("deleteWordPanel").style.display = document.getElementById("deleteWordPanel").style.display === "block" ? "none" : "block";
-            document.getElementById("addWordPanel").style.display = "none";
-        }
-
-        function saveNewWords() {
-            if (!activeAccountUid || isSavingWord) return;
-            isSavingWord = true;
-
-            try {
-                const engInput = document.getElementById("newEnglishWord");
-                const pronInput = document.getElementById("newPronunciation");
-                const meanInput = document.getElementById("newMeaning");
-
-                const eng = formatEnglishCapitalized(engInput.value);
-                const pron = pronInput.value.trim();
-                const mean = meanInput.value.trim();
-
-                if (!eng || !mean) {
-                    alert("অনুগ্রহ করে অন্তত ইংরেজি শব্দ এবং অর্থ লিখুন।");
-                    return;
-                }
-
-                const engLower = eng.toLowerCase();
-
-                const existingMainPage = findWordLocationInMainPages(engLower);
-                if (existingMainPage) {
-                    alert(`"${eng}" শব্দটি ইতিমধ্যে "${existingMainPage}" পেজে রয়েছে! একটি শব্দ দুইবার যোগ করা যাবে না।`);
-                    return;
-                }
-
-                const existingBankPhrase = findWordLocationInWordBank(engLower);
-                if (existingBankPhrase !== null) {
-                    alert(`"${eng}" শব্দটি ইতিমধ্যে ডানপাশের শব্দভান্ডারের Phrase ${existingBankPhrase}-এ রয়েছে! সেখান থেকে "+ Add" ক্লিক করে নিয়ে আসুন।`);
-                    return;
-                }
-
-                deletedWords = deletedWords.filter(w => w.toLowerCase() !== engLower);
-
-                const formattedLine = `${eng} | ${pron} | ${mean}`;
-
-                const customLines = customWordData
-                    .split("\n")
-                    .map(l => normalizeWordLineCase(l))
-                    .filter(l => l !== "" && l.split("|")[0].trim().toLowerCase() !== engLower);
-
-                customLines.push(formattedLine);
-                customWordData = customLines.join("\n");
-
-                wordPages[engLower] = currentPage;
-                if (currentPage === 2) {
-                    wordArrivals[engLower] = Date.now();
-                } else {
-                    delete wordArrivals[engLower];
-                }
-
-                persistAllState(true, true);
-
-                wordData = getCombinedWordData();
-                processGroups();
-                applySearchFilter();
-                renderWordBank();
-
-                engInput.value = "";
-                pronInput.value = "";
-                meanInput.value = "";
-                toggleAddPanel();
-            } finally {
-                isSavingWord = false;
-            }
-        }
-
-        function deleteWord() {
-            if (!activeAccountUid) return;
-            const wordToDelete = document.getElementById("deleteWordInput").value.trim();
-            if (!wordToDelete) return;
-
-            deletedWords.push(wordToDelete);
-
-            let customLines = customWordData.trim().split("\n").filter(l => l.trim() !== "");
-            customLines = customLines.filter(line => {
-                let mainWord = line.split("|")[0].trim().toLowerCase();
-                return mainWord !== wordToDelete.toLowerCase();
-            });
-            customWordData = customLines.join("\n");
-
-            persistAllState(true, true);
-
-            wordData = getCombinedWordData();
-            processGroups();
-            applySearchFilter();
-            renderWordBank();
-
-            document.getElementById("deleteWordInput").value = "";
-            toggleDeletePanel();
         }
 
         let originalGroups = [];
