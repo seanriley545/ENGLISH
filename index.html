@@ -612,7 +612,8 @@
 
 
         .meaning.audio-clickable {
-            color: #0066cc;
+            color: #28a745;
+            font-weight: 600;
             cursor: pointer;
         }
 
@@ -624,6 +625,7 @@
 
         .meaning.no-audio {
             color: #000 !important;
+            font-weight: normal;
             cursor: default;
             text-decoration: none !important;
         }
@@ -1369,29 +1371,8 @@
         let customWordData = "";
         let deletedWords = [];
 
-        // Optional known Bangla audio file list (without or with .mp3) loaded from audio/manifest.json or window.BANGLA_AUDIO_FILES
-        let knownBanglaAudioNames = new Set(
-            Array.isArray(window.BANGLA_AUDIO_FILES) ? window.BANGLA_AUDIO_FILES : []
-        );
-        // Cache of verified existing audio URLs so missing files are not shown as available
+        // Cache of verified existing audio URLs so missing files are not marked green/clickable
         const verifiedAudioExistsCache = new Map();
-
-        async function loadBanglaAudioManifest() {
-            try {
-                const res = await fetch("./audio/manifest.json?t=" + Date.now(), { cache: "no-store" });
-                if (!res.ok) return;
-                const data = await res.json();
-                const list = Array.isArray(data) ? data : (Array.isArray(data && data.files) ? data.files : []);
-                list.forEach(name => {
-                    if (typeof name === "string" && name.trim()) {
-                        knownBanglaAudioNames.add(name.trim());
-                    }
-                });
-                verifiedAudioExistsCache.clear();
-                renderWords();
-            } catch (e) {}
-        }
-        loadBanglaAudioManifest();
 
         function createEmptyWordBank() {
             const bank = {};
@@ -2509,95 +2490,75 @@
             return String(text || "").trim() + ".mp3";
         }
 
-        function stripAudioExt(name) {
-            return String(name || "").trim().replace(/\.mp3$/i, "").trim();
-        }
-
-        function findBestMatchingBanglaAudioFile(targetMeaning) {
-            const cleanTarget = normalizeMeaningText(stripAudioExt(targetMeaning));
-            if (!cleanTarget) return null;
-
-            const candidatePool = new Set(knownBanglaAudioNames);
-            if (Array.isArray(window.BANGLA_AUDIO_FILES)) {
-                window.BANGLA_AUDIO_FILES.forEach(f => {
-                    if (typeof f === "string" && f.trim()) candidatePool.add(f.trim());
-                });
-            }
-
-            let bestFile = null;
-            let bestScore = 0;
-
-            candidatePool.forEach(fileEntry => {
-                const base = normalizeMeaningText(stripAudioExt(fileEntry));
-                if (!base) return;
-                const score = getCharSimilarity(cleanTarget, base);
-                if (score >= 0.5 && score > bestScore) {
-                    bestScore = score;
-                    bestFile = base + ".mp3";
-                }
-            });
-
-            return bestFile;
+        function createBanglaMeaningAudioFileName(englishWord) {
+            const cleanEng = String(englishWord || "").trim();
+            if (!cleanEng) return "";
+            return cleanEng.toUpperCase() + "-bn.mp3";
         }
 
         function getAudioCandidateURLs(fileName, options = {}) {
-            const { allowBanglaSimilarityMatch = false } = options;
+            const { isBanglaMeaning = false, englishWord = "" } = options;
             const cleanName = String(fileName || "").trim();
             if (!cleanName) return [];
 
-            const namesToTry = [cleanName];
-            if (allowBanglaSimilarityMatch) {
-                const matchedFile = findBestMatchingBanglaAudioFile(cleanName);
-                if (matchedFile && !namesToTry.includes(matchedFile)) {
-                    namesToTry.push(matchedFile);
-                }
+            const urls = [];
+
+            if (isBanglaMeaning && englishWord) {
+                const rawEng = String(englishWord).trim();
+                const bnVariants = [
+                    rawEng.toUpperCase() + "-bn.mp3",
+                    rawEng.toLowerCase() + "-bn.mp3",
+                    (rawEng.charAt(0).toUpperCase() + rawEng.slice(1).toLowerCase()) + "-bn.mp3",
+                    rawEng + "-bn.mp3"
+                ];
+                bnVariants.forEach(v => {
+                    const url = "audio/" + encodeURIComponent(v);
+                    if (!urls.includes(url)) urls.push(url);
+                });
+                return urls;
             }
 
-            const allUrls = [];
+            const dotIdx = cleanName.lastIndexOf(".");
+            const baseName = (dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName).trim();
+            const ext = dotIdx > 0 ? cleanName.slice(dotIdx).toLowerCase() : ".mp3";
 
-            namesToTry.forEach(currentName => {
-                const dotIdx = currentName.lastIndexOf(".");
-                const baseName = (dotIdx > 0 ? currentName.slice(0, dotIdx) : currentName).trim();
-                const ext = dotIdx > 0 ? currentName.slice(dotIdx).toLowerCase() : ".mp3";
+            const hasNonAscii = /[^\u0000-\u007F]/.test(baseName);
+            let variants = [];
 
-                const hasNonAscii = /[^\u0000-\u007F]/.test(baseName);
-                let variants = [];
+            if (hasNonAscii) {
+                const altWao1 = baseName.replace(/ওয়া/g, "ওয়া");
+                const altWao2 = baseName.replace(/ওয়া/g, "ওয়া");
+                const rawList = [
+                    baseName,
+                    baseName.normalize("NFC"),
+                    baseName.normalize("NFD"),
+                    altWao1,
+                    altWao1.normalize("NFC"),
+                    altWao1.normalize("NFD"),
+                    altWao2,
+                    altWao2.normalize("NFC"),
+                    altWao2.normalize("NFD")
+                ];
+                variants = rawList.map(b => b.trim() + ext);
+            } else {
+                variants = [
+                    cleanName,
+                    baseName + ext,
+                    baseName.toLowerCase() + ext,
+                    baseName.charAt(0).toUpperCase() + baseName.slice(1).toLowerCase() + ext,
+                    baseName.toUpperCase() + ext
+                ];
+            }
 
-                if (hasNonAscii) {
-                    const altWao1 = baseName.replace(/ওয়া/g, "ওয়া");
-                    const altWao2 = baseName.replace(/ওয়া/g, "ওয়া");
-                    const rawList = [
-                        baseName,
-                        baseName.normalize("NFC"),
-                        baseName.normalize("NFD"),
-                        altWao1,
-                        altWao1.normalize("NFC"),
-                        altWao1.normalize("NFD"),
-                        altWao2,
-                        altWao2.normalize("NFC"),
-                        altWao2.normalize("NFD")
-                    ];
-                    variants = rawList.map(b => b.trim() + ext);
-                } else {
-                    variants = [
-                        currentName,
-                        baseName + ext,
-                        baseName.toLowerCase() + ext,
-                        baseName.charAt(0).toUpperCase() + baseName.slice(1).toLowerCase() + ext,
-                        baseName.toUpperCase() + ext
-                    ];
+            variants.forEach(v => {
+                if (!v) return;
+                const url = "audio/" + encodeURIComponent(v);
+                if (!urls.includes(url)) {
+                    urls.push(url);
                 }
-
-                variants.forEach(v => {
-                    if (!v) return;
-                    const url = "audio/" + encodeURIComponent(v);
-                    if (!allUrls.includes(url)) {
-                        allUrls.push(url);
-                    }
-                });
             });
 
-            return allUrls;
+            return urls;
         }
 
         function checkAudioUrlExists(url) {
@@ -2623,18 +2584,12 @@
             });
         }
 
-        async function hasAvailableBanglaMeaningAudio(meaningFile) {
-            if (!meaningFile) return false;
-            const candidates = getAudioCandidateURLs(meaningFile, { allowBanglaSimilarityMatch: true });
+        async function hasAvailableBanglaMeaningAudio(meaningFile, englishWord) {
+            const candidates = getAudioCandidateURLs(meaningFile, {
+                isBanglaMeaning: true,
+                englishWord
+            });
             if (candidates.length === 0) return false;
-
-            const baseClean = normalizeMeaningText(stripAudioExt(meaningFile));
-            for (const f of knownBanglaAudioNames) {
-                const fBase = normalizeMeaningText(stripAudioExt(f));
-                if (fBase === baseClean || getCharSimilarity(baseClean, fBase) >= 0.5) {
-                    return true;
-                }
-            }
 
             for (const url of candidates) {
                 const ok = await checkAudioUrlExists(url);
@@ -2704,18 +2659,21 @@
                 .replace(/'/g, "&#039;");
         }
 
-        function playMeaningAudio(fileName) {
+        function playMeaningAudio(fileName, englishWord = "") {
             if (currentMeaningAudio) {
                 currentMeaningAudio.pause();
                 currentMeaningAudio = null;
             }
-            const candidates = getAudioCandidateURLs(fileName, { allowBanglaSimilarityMatch: true });
+            const candidates = getAudioCandidateURLs(fileName, {
+                isBanglaMeaning: Boolean(englishWord),
+                englishWord
+            });
             if (candidates.length === 0) return;
 
             currentMeaningAudio = playAudioFromCandidates(candidates, null, null);
         }
 
-        function startSingleWordLoop(englishFile, meaningFile, id) {
+        function startSingleWordLoop(englishFile, meaningFile, id, englishWord = "") {
             if (currentAudio) {
                 currentAudio.pause();
                 currentAudio = null;
@@ -2729,13 +2687,13 @@
             }
 
             increaseCount(id);
-            playLoopSequence(englishFile, meaningFile, id);
+            playLoopSequence(englishFile, meaningFile, id, englishWord);
         }
 
-        function playLoopSequence(englishFile, meaningFile, id) {
+        function playLoopSequence(englishFile, meaningFile, id, englishWord = "") {
             if (activeLoopId !== id) return;
 
-            const engCandidates = getAudioCandidateURLs(englishFile, { allowBanglaSimilarityMatch: false });
+            const engCandidates = getAudioCandidateURLs(englishFile);
             if (engCandidates.length === 0) {
                 stopSingleWordLoop();
                 return;
@@ -2745,12 +2703,15 @@
                 if (activeLoopId !== id) return;
 
                 const meanCandidates = meaningFile
-                    ? getAudioCandidateURLs(meaningFile, { allowBanglaSimilarityMatch: true })
+                    ? getAudioCandidateURLs(meaningFile, {
+                        isBanglaMeaning: Boolean(englishWord),
+                        englishWord
+                    })
                     : [];
                 if (meanCandidates.length === 0) {
                     if (activeLoopId === id) {
                         increaseCount(id);
-                        playLoopSequence(englishFile, meaningFile, id);
+                        playLoopSequence(englishFile, meaningFile, id, englishWord);
                     }
                     return;
                 }
@@ -2760,13 +2721,13 @@
                     () => {
                         if (activeLoopId === id) {
                             increaseCount(id);
-                            playLoopSequence(englishFile, meaningFile, id);
+                            playLoopSequence(englishFile, meaningFile, id, englishWord);
                         }
                     },
                     () => {
                         if (activeLoopId === id) {
                             increaseCount(id);
-                            playLoopSequence(englishFile, meaningFile, id);
+                            playLoopSequence(englishFile, meaningFile, id, englishWord);
                         }
                     }
                 );
@@ -2783,13 +2744,13 @@
             );
         }
 
-        function setupMainMeaningAudio(meaningElement, meaningAudioFile) {
+        function setupMainMeaningAudio(meaningElement, meaningAudioFile, englishWord) {
             if (!meaningElement || !meaningAudioFile) return;
 
             meaningElement.classList.remove("audio-clickable");
             meaningElement.classList.add("no-audio");
 
-            hasAvailableBanglaMeaningAudio(meaningAudioFile).then((exists) => {
+            hasAvailableBanglaMeaningAudio(meaningAudioFile, englishWord).then((exists) => {
                 if (!meaningElement.isConnected) return;
                 if (exists) {
                     meaningElement.classList.remove("no-audio");
@@ -2799,7 +2760,7 @@
                         meaningElement.addEventListener("click", function(event) {
                             event.stopPropagation();
                             if (!meaningElement.classList.contains("audio-clickable")) return;
-                            playMeaningAudio(meaningAudioFile);
+                            playMeaningAudio(meaningAudioFile, englishWord);
                         });
                     }
                 } else {
@@ -2840,7 +2801,7 @@
                 mainWordNumber++;
 
                 const mainFile = createAudioFileName(mainWord);
-                const mainMeaningFile = mainMeaning ? createAudioFileName(mainMeaning) : "";
+                const mainMeaningFile = mainMeaning ? createBanglaMeaningAudioFileName(mainWord) : "";
 
                 const nextTargetPage = currentPage === TOTAL_PAGES ? 1 : currentPage + 1;
                 const previousTargetPage = currentPage === 1 ? TOTAL_PAGES : currentPage - 1;
@@ -2941,7 +2902,7 @@
                         }
                     });
                     if (mainMeaningFile) {
-                        setupMainMeaningAudio(meaningSpan, mainMeaningFile);
+                        setupMainMeaningAudio(meaningSpan, mainMeaningFile, mainWord);
                     }
                 }
 
@@ -2957,7 +2918,7 @@
                         stopSingleWordLoop();
                     } else {
                         stopSingleWordLoop();
-                        startSingleWordLoop(mainFile, mainMeaningFile, mainId);
+                        startSingleWordLoop(mainFile, mainMeaningFile, mainId, mainWord);
                     }
                 });
 
