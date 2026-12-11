@@ -1316,7 +1316,7 @@
         const TOTAL_PHRASES = 10;
         const DAY_MS = 24 * 60 * 60 * 1000;
         const YELLOW_CYCLE_DAYS = 7;
-        const STORAGE_SCHEMA_VERSION = "v5_pinned_until_back_arrow";
+        const STORAGE_SCHEMA_VERSION = "v6_clean_firestore_and_pinned";
 
         const TAB_SCHEDULE_CONFIG = {
             2: { startDate: new Date(2026, 11, 8), stepDays: 1 },
@@ -1397,7 +1397,7 @@
             return clean;
         }
 
-        const BANK_DATA_VERSION = "v5_txt_files_1_to_10";
+        const BANK_DATA_VERSION = "v6_txt_files_1_to_10";
         let wordBankPhrases = createEmptyWordBank();
         let lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
         let isLoadingPhraseFiles = false;
@@ -1600,7 +1600,6 @@
             }
         }
 
-        // Only updates the right-side dictionary source bank; never alters words already moved to English Words
         async function loadAllPhraseTextFiles(syncCloudIfChanged = false) {
             if (!activeAccountUid || isCloudHydrating || isLoadingPhraseFiles) return;
             const boundUid = activeAccountUid;
@@ -1908,7 +1907,6 @@
             });
         }
 
-        // Words added from Dictionary stay permanently in the user's English Words until returned via ←
         function sendBankWordToMainPage(item, btnEl, cardEl) {
             if (!activeAccountUid) return;
             if (btnEl && btnEl.dataset.adding === "1") return;
@@ -1963,7 +1961,6 @@
             }, 340);
         }
 
-        // Only triggered when the user clicks the back arrow (←) on a word in English Words
         function returnWordToDictionary(wordName) {
             if (!activeAccountUid) return;
             stopSingleWordLoop();
@@ -3245,23 +3242,41 @@
         }
 
         function sanitizePayloadForFirestore(payload, activeUid, activeEmail) {
+            const safePayload = payload && typeof payload === "object" ? payload : {};
+
             const cleanMap = (obj) => {
                 if (!obj || typeof obj !== "object" || Array.isArray(obj)) return {};
                 const out = {};
                 for (const [k, v] of Object.entries(obj)) {
-                    const cleanKey = String(k || "").trim();
-                    if (!cleanKey || v === undefined) continue;
+                    const cleanKey = String(k ?? "").trim();
+                    if (!cleanKey || v === undefined || v === null) continue;
+                    if (typeof v === "number" && Number.isNaN(v)) continue;
                     out[cleanKey] = v;
                 }
                 return out;
             };
+
+            const cleanBoxMap = (obj) => {
+                if (!obj || typeof obj !== "object" || Array.isArray(obj)) return {};
+                const out = {};
+                for (const [k, v] of Object.entries(obj)) {
+                    const cleanKey = String(k ?? "").trim();
+                    if (!cleanKey || !Array.isArray(v)) continue;
+                    out[cleanKey] = v.map((cell) => {
+                        const n = Number(cell);
+                        return n === 1 || n === 2 ? n : 0;
+                    });
+                }
+                return out;
+            };
+
             const cleanBank = (bankObj) => {
                 const out = {};
                 for (let p = 1; p <= TOTAL_PHRASES; p++) {
                     const arr = Array.isArray(bankObj && bankObj[p]) ? bankObj[p] : [];
                     out[String(p)] = arr
-                        .filter(it => it && typeof it.eng === "string" && it.eng.trim() !== "")
-                        .map(it => ({
+                        .filter((it) => it && typeof it.eng === "string" && it.eng.trim() !== "")
+                        .map((it) => ({
                             eng: String(it.eng || "").trim(),
                             pron: String(it.pron || "").trim(),
                             mean: String(it.mean || "").trim()
@@ -3269,41 +3284,54 @@
                 }
                 return out;
             };
+
+            const rawCounts = safePayload.counts && typeof safePayload.counts === "object" ? safePayload.counts : {};
+            const cleanCounts = {};
+            for (const [k, v] of Object.entries(rawCounts)) {
+                const cleanKey = String(k ?? "").trim();
+                if (!cleanKey) continue;
+                const parsed = parseInt(v, 10);
+                cleanCounts[cleanKey] = Number.isNaN(parsed) ? 0 : parsed;
+            }
+
             return {
-                uid: activeUid,
-                email: activeEmail,
-                wordPages: cleanMap(payload.wordPages),
-                wordArrivals: cleanMap(payload.wordArrivals),
-                wordBoxStates: cleanMap(payload.wordBoxStates),
-                wordSpellingStates: cleanMap(payload.wordSpellingStates),
-                customWordData: String(payload.customWordData || ""),
-                deletedWords: Array.isArray(payload.deletedWords) ? payload.deletedWords.map(w => String(w || "").trim()).filter(Boolean) : [],
-                wordBankPhrases: cleanBank(payload.wordBankPhrases || {}),
+                uid: String(activeUid || "").trim(),
+                email: String(activeEmail || "").trim(),
+                wordPages: cleanMap(safePayload.wordPages),
+                wordArrivals: cleanMap(safePayload.wordArrivals),
+                wordBoxStates: cleanBoxMap(safePayload.wordBoxStates),
+                wordSpellingStates: cleanBoxMap(safePayload.wordSpellingStates),
+                customWordData: String(safePayload.customWordData || ""),
+                deletedWords: Array.isArray(safePayload.deletedWords)
+                    ? safePayload.deletedWords.map((w) => String(w || "").trim()).filter(Boolean)
+                    : [],
+                wordBankPhrases: cleanBank(safePayload.wordBankPhrases || {}),
                 bankDataVersion: String(BANK_DATA_VERSION),
-                counts: cleanMap(payload.counts),
+                counts: cleanCounts,
                 updatedAt: new Date().toISOString()
             };
         }
 
         async function writePayloadToCloud(payload, targetUid = null) {
-            const activeUid = targetUid || (currentUser && currentUser.uid);
+            const activeUid = String(targetUid || (currentUser && currentUser.uid) || "").trim();
             const activeEmail = currentUser && currentUser.uid === activeUid ? (currentUser.email || "") : "";
             if (!activeUid) {
                 setCloudBadge("Cloud: Not Logged In", "#f8d7da", "#721c24");
                 return;
             }
+            const userDocRef = doc(db, "user_vocab_data", activeUid);
+            const docBody = sanitizePayloadForFirestore(payload, activeUid, activeEmail);
+
             try {
                 if (currentUser && currentUser.uid === activeUid) {
                     setCloudBadge("Cloud: Saving...", "#fff3cd", "#856404");
                 }
-                const userDocRef = doc(db, "user_vocab_data", activeUid);
-                const docBody = sanitizePayloadForFirestore(payload, activeUid, activeEmail);
                 await setDoc(userDocRef, docBody, { merge: true });
                 if (currentUser && currentUser.uid === activeUid) {
                     setCloudBadge("Cloud: Saved ✓", "#d4edda", "#155724");
                 }
             } catch (err) {
-                console.error("Firestore save error:", err);
+                console.error("Firestore save error:", err.code, err.message, docBody);
                 if (currentUser && currentUser.uid === activeUid) {
                     setCloudBadge("Cloud Error: " + (err.code || err.message), "#f8d7da", "#721c24");
                 }
