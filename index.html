@@ -207,7 +207,7 @@
             gap: 8px;
         }
 
-        /* Compact Practice Option */
+        /* Compact Practice Option with Internal Drawer/Popover Trigger */
         .practice-widget-wrap {
             position: relative;
             display: inline-flex;
@@ -215,7 +215,6 @@
             background: #ffffff;
             border: 1px solid #d0d5dd;
             border-radius: 7px;
-            overflow: hidden;
         }
 
         .practice-done-btn {
@@ -224,7 +223,8 @@
             color: #333;
             font-size: 12.5px;
             font-weight: bold;
-            padding: 6px 10px;
+            padding: 6px 8px 6px 10px;
+            border-radius: 7px 0 0 7px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -241,27 +241,43 @@
             color: #137333;
         }
 
-        .practice-history-btn {
+        .practice-inside-open-btn {
             border: none;
             border-left: 1px solid #e1e5ea;
-            background: #f8f9fa;
-            color: #444;
-            font-size: 12px;
+            background: transparent;
+            color: inherit;
+            font-size: 11.5px;
             font-weight: bold;
-            padding: 6px 9px;
+            padding: 6px 8px;
+            border-radius: 0 7px 7px 0;
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
             transition: background 0.15s ease;
         }
 
-        .practice-history-btn:hover {
-            background: #e9ecef;
+        .practice-widget-wrap.is-done-wrap {
+            background: #e6f4ea;
+            border-color: #34a853;
+            color: #137333;
+        }
+
+        .practice-widget-wrap.is-done-wrap .practice-done-btn,
+        .practice-widget-wrap.is-done-wrap .practice-inside-open-btn {
+            background: transparent;
+            color: #137333;
+        }
+
+        .practice-inside-open-btn:hover {
+            background: rgba(0, 0, 0, 0.06);
         }
 
         .practice-history-popover {
             position: absolute;
             top: calc(100% + 6px);
             left: 0;
-            width: 280px;
+            width: 285px;
             background: #ffffff;
             border: 1px solid #d0d5dd;
             border-radius: 10px;
@@ -296,7 +312,7 @@
         }
 
         .practice-history-list {
-            max-height: 210px;
+            max-height: 220px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
@@ -342,12 +358,6 @@
             background: #e6f4ea;
             border-color: #34a853;
             color: #137333;
-        }
-
-        .audio-folder-mini-note {
-            font-size: 11.5px;
-            font-weight: bold;
-            color: #666;
         }
 
         .cloud-btn.danger {
@@ -1268,8 +1278,8 @@
                         <span id="todayPracticeIcon">☐</span>
                         <span>Today Practice Done</span>
                     </button>
-                    <button type="button" id="practiceHistoryToggleBtn" class="practice-history-btn" title="প্র্যাক্টিস হিস্ট্রি দেখুন" onclick="togglePracticeHistoryPopover(event)">
-                        📅 <span id="practiceTotalDaysMini">0d</span>
+                    <button type="button" id="practiceInsideOpenBtn" class="practice-inside-open-btn" title="ভিতরে ঢুকে প্র্যাক্টিস হিস্ট্রি দেখুন" onclick="togglePracticeHistoryPopover(event)">
+                        <span>▾</span>
                     </button>
 
                     <div class="practice-history-popover" id="practiceHistoryPopover" onclick="event.stopPropagation()">
@@ -1283,7 +1293,6 @@
             </div>
 
             <div class="top-bar-right-group">
-                <span id="audioFolderMiniNote" class="audio-folder-mini-note"></span>
                 <button type="button" id="selectAudioFolderBtn" class="audio-folder-btn" onclick="selectLocalAudioFolder()">📁 Audio Folder</button>
                 <span id="cloudSyncBadge" style="display: none; font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; background: #e9ecef; color: #333;"></span>
                 <button type="button" class="cloud-btn danger" onclick="handleLogout()">Logout</button>
@@ -1397,7 +1406,7 @@
         const TOTAL_PHRASES = 10;
         const DAY_MS = 24 * 60 * 60 * 1000;
         const YELLOW_CYCLE_DAYS = 7;
-        const STORAGE_SCHEMA_VERSION = "v8_practice_history_and_compact_folder";
+        const STORAGE_SCHEMA_VERSION = "v9_clean_folder_and_inside_practice";
 
         function formatEnglishCapitalized(text) {
             return String(text || "")
@@ -1464,10 +1473,9 @@
         let wordSpellingStates = {};
         let customWordData = "";
         let deletedWords = [];
-        // Map of "YYYY-MM-DD" -> { date: "YYYY-MM-DD", time: "HH:MM AM/PM", updatedAt: ISO }
         let practiceDays = {};
 
-        /* ================= TODAY PRACTICE DONE & HISTORY ================= */
+        /* ================= TODAY PRACTICE DONE & INSIDE HISTORY ================= */
         function getLocalDateKey(d = new Date()) {
             const y = d.getFullYear();
             const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -1515,20 +1523,20 @@
             const sortedDates = Object.keys(practiceDays).sort((a, b) => b.localeCompare(a));
             const totalDays = sortedDates.length;
 
+            const wrapEl = document.getElementById("practiceWidgetWrap");
             const doneBtn = document.getElementById("todayPracticeDoneBtn");
             const iconEl = document.getElementById("todayPracticeIcon");
-            const miniEl = document.getElementById("practiceTotalDaysMini");
             const badgeEl = document.getElementById("practiceTotalBadge");
             const listEl = document.getElementById("practiceHistoryList");
 
+            if (wrapEl) {
+                wrapEl.classList.toggle("is-done-wrap", isDoneToday);
+            }
             if (doneBtn) {
                 doneBtn.classList.toggle("is-done", isDoneToday);
             }
             if (iconEl) {
                 iconEl.textContent = isDoneToday ? "☑" : "☐";
-            }
-            if (miniEl) {
-                miniEl.textContent = `${totalDays}d`;
             }
             if (badgeEl) {
                 badgeEl.textContent = `মোট ${totalDays} দিন`;
@@ -1647,13 +1655,8 @@
             }
         }
 
-        function updateAudioFolderUI(miniNoteText, isConnected = false) {
-            const miniNoteEl = document.getElementById("audioFolderMiniNote");
+        function updateAudioFolderUI(isConnected = false) {
             const btnEl = document.getElementById("selectAudioFolderBtn");
-            if (miniNoteEl) {
-                miniNoteEl.textContent = miniNoteText || "";
-                miniNoteEl.style.color = isConnected ? "#137333" : "#666";
-            }
             if (btnEl) {
                 btnEl.classList.toggle("connected", Boolean(isConnected));
                 btnEl.textContent = isConnected ? "📁 Folder Connected" : "📁 Audio Folder";
@@ -1716,46 +1719,46 @@
                 const dirHandle = await window.showDirectoryPicker({ mode: "read" });
                 const granted = await ensureDirectoryPermission(dirHandle, true);
                 if (!granted) {
-                    updateAudioFolderUI("অনুমতি দেওয়া হয়নি", false);
+                    updateAudioFolderUI(false);
                     return;
                 }
 
                 localAudioDirHandle = dirHandle;
                 await saveDirectoryHandleToDB(dirHandle);
-                const count = await indexAudioDirectory(dirHandle);
-                updateAudioFolderUI(`${dirHandle.name} (${count})`, true);
+                await indexAudioDirectory(dirHandle);
+                updateAudioFolderUI(true);
                 renderWords();
             } catch (err) {
                 if (err && err.name === "AbortError") return;
                 console.error("Audio folder selection error:", err);
-                updateAudioFolderUI("সমস্যা হয়েছে", false);
+                updateAudioFolderUI(false);
             }
         }
 
         async function tryRestoreSavedAudioFolder(interactiveOnClick = false) {
             if (typeof window.showDirectoryPicker !== "function") {
-                updateAudioFolderUI("", false);
+                updateAudioFolderUI(false);
                 return;
             }
             const savedHandle = await loadSavedDirectoryHandleFromDB();
             if (!savedHandle) {
-                updateAudioFolderUI("", false);
+                updateAudioFolderUI(false);
                 return;
             }
 
             localAudioDirHandle = savedHandle;
             const granted = await ensureDirectoryPermission(savedHandle, false);
             if (granted) {
-                const count = await indexAudioDirectory(savedHandle);
-                updateAudioFolderUI(`${savedHandle.name} (${count})`, true);
+                await indexAudioDirectory(savedHandle);
+                updateAudioFolderUI(true);
                 renderWords();
             } else {
-                updateAudioFolderUI(`${savedHandle.name} (ক্লিক করুন)`, false);
+                updateAudioFolderUI(false);
                 if (interactiveOnClick) {
                     const reqOk = await ensureDirectoryPermission(savedHandle, true);
                     if (reqOk) {
-                        const count = await indexAudioDirectory(savedHandle);
-                        updateAudioFolderUI(`${savedHandle.name} (${count})`, true);
+                        await indexAudioDirectory(savedHandle);
+                        updateAudioFolderUI(true);
                         renderWords();
                     }
                 }
