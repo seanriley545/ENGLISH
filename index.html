@@ -195,6 +195,38 @@
             display: flex;
             align-items: center;
             justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .audio-folder-btn {
+            padding: 7px 12px;
+            border: 1px solid #cfd6dd;
+            border-radius: 7px;
+            background: #ffffff;
+            color: #222;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .audio-folder-btn:hover {
+            background: #eef2f6;
+        }
+
+        .audio-folder-btn.connected {
+            background: #e6f4ea;
+            border-color: #34a853;
+            color: #137333;
+        }
+
+        .audio-folder-status {
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            background: #eef1f4;
+            padding: 6px 10px;
+            border-radius: 6px;
         }
 
         .cloud-btn.danger {
@@ -1109,6 +1141,8 @@
     <div id="mainAppSection" class="app-shell" style="display: none;">
 
         <div class="app-top-bar" style="gap: 10px;">
+            <span id="audioFolderStatus" class="audio-folder-status">অডিও ফোল্ডার নির্বাচন করা হয়নি</span>
+            <button type="button" id="selectAudioFolderBtn" class="audio-folder-btn" onclick="selectLocalAudioFolder()">📁 Audio Folder</button>
             <span id="cloudSyncBadge" style="display: none; font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; background: #e9ecef; color: #333;"></span>
             <button type="button" class="cloud-btn danger" onclick="handleLogout()">Logout</button>
         </div>
@@ -1288,8 +1322,180 @@
         let customWordData = "";
         let deletedWords = [];
 
-        // Cache of verified existing audio URLs so missing files are not marked blue/clickable
-        const verifiedAudioExistsCache = new Map();
+        /* ================= LOCAL PC AUDIO FOLDER SYSTEM (FILE SYSTEM ACCESS API) ================= */
+        const AUDIO_HANDLE_DB_NAME = "english_words_local_audio_db";
+        const AUDIO_HANDLE_STORE = "handles";
+        const AUDIO_HANDLE_KEY = "selected_audio_dir";
+        const AUDIO_EXTENSIONS = [".mp3", ".wav", ".ogg", ".m4a", ".aac", ".webm", ".flac"];
+
+        let localAudioDirHandle = null;
+        // Map of normalized lowercase filename -> FileSystemFileHandle
+        let indexedAudioFileHandles = new Map();
+        // Cache of created object URLs by file key
+        const objectUrlCache = new Map();
+
+        function openAudioHandleDB() {
+            return new Promise((resolve, reject) => {
+                if (!("indexedDB" in window)) {
+                    reject(new Error("IndexedDB not supported"));
+                    return;
+                }
+                const req = indexedDB.open(AUDIO_HANDLE_DB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    const db = req.result;
+                    if (!db.objectStoreNames.contains(AUDIO_HANDLE_STORE)) {
+                        db.createObjectStore(AUDIO_HANDLE_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveDirectoryHandleToDB(handle) {
+            try {
+                const db = await openAudioHandleDB();
+                const tx = db.transaction(AUDIO_HANDLE_STORE, "readwrite");
+                tx.objectStore(AUDIO_HANDLE_STORE).put(handle, AUDIO_HANDLE_KEY);
+                await new Promise((res, rej) => {
+                    tx.oncomplete = res;
+                    tx.onerror = () => rej(tx.error);
+                });
+            } catch (e) {}
+        }
+
+        async function loadSavedDirectoryHandleFromDB() {
+            try {
+                const db = await openAudioHandleDB();
+                const tx = db.transaction(AUDIO_HANDLE_STORE, "readonly");
+                const req = tx.objectStore(AUDIO_HANDLE_STORE).get(AUDIO_HANDLE_KEY);
+                return await new Promise((res, rej) => {
+                    req.onsuccess = () => res(req.result || null);
+                    req.onerror = () => rej(req.error);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateAudioFolderUI(statusText, isConnected = false) {
+            const statusEl = document.getElementById("audioFolderStatus");
+            const btnEl = document.getElementById("selectAudioFolderBtn");
+            if (statusEl) {
+                statusEl.textContent = statusText;
+                statusEl.style.background = isConnected ? "#e6f4ea" : "#eef1f4";
+                statusEl.style.color = isConnected ? "#137333" : "#555";
+            }
+            if (btnEl) {
+                btnEl.classList.toggle("connected", Boolean(isConnected));
+                btnEl.textContent = isConnected ? "📁 Folder Connected" : "📁 Audio Folder";
+            }
+        }
+
+        function revokeAllCachedObjectURLs() {
+            objectUrlCache.forEach((url) => {
+                try { URL.revokeObjectURL(url); } catch (e) {}
+            });
+            objectUrlCache.clear();
+        }
+
+        async function indexAudioDirectory(dirHandle) {
+            const map = new Map();
+            async function walk(currentDir) {
+                for await (const [entryName, handle] of currentDir.entries()) {
+                    if (handle.kind === "file") {
+                        const lowerName = entryName.toLowerCase();
+                        if (AUDIO_EXTENSIONS.some(ext => lowerName.endsWith(ext))) {
+                            if (!map.has(lowerName)) {
+                                map.set(lowerName, handle);
+                            }
+                            const nfcLower = entryName.normalize("NFC").toLowerCase();
+                            if (!map.has(nfcLower)) {
+                                map.set(nfcLower, handle);
+                            }
+                        }
+                    } else if (handle.kind === "directory") {
+                        await walk(handle);
+                    }
+                }
+            }
+            await walk(dirHandle);
+            revokeAllCachedObjectURLs();
+            indexedAudioFileHandles = map;
+            return map.size;
+        }
+
+        async function ensureDirectoryPermission(dirHandle, interactive = false) {
+            if (!dirHandle) return false;
+            if (typeof dirHandle.queryPermission === "function") {
+                const perm = await dirHandle.queryPermission({ mode: "read" });
+                if (perm === "granted") return true;
+            }
+            if (interactive && typeof dirHandle.requestPermission === "function") {
+                const reqPerm = await dirHandle.requestPermission({ mode: "read" });
+                return reqPerm === "granted";
+            }
+            return false;
+        }
+
+        async function selectLocalAudioFolder() {
+            if (typeof window.showDirectoryPicker !== "function") {
+                alert("আপনার ব্রাউজারে ফোল্ডার সিলেক্ট করার সুবিধা (showDirectoryPicker) সাপোর্ট করছে না। অনুগ্রহ করে Chrome বা Edge ব্রাউজার ব্যবহার করুন।");
+                return;
+            }
+
+            try {
+                const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+                const granted = await ensureDirectoryPermission(dirHandle, true);
+                if (!granted) {
+                    updateAudioFolderUI("ফোল্ডারের অনুমতি দেওয়া হয়নি", false);
+                    return;
+                }
+
+                localAudioDirHandle = dirHandle;
+                await saveDirectoryHandleToDB(dirHandle);
+                const count = await indexAudioDirectory(dirHandle);
+                updateAudioFolderUI(`📂 ${dirHandle.name} (${count}টি অডিও)`, true);
+                renderWords();
+            } catch (err) {
+                if (err && err.name === "AbortError") return;
+                console.error("Audio folder selection error:", err);
+                updateAudioFolderUI("ফোল্ডার খুলতে সমস্যা হয়েছে", false);
+            }
+        }
+
+        async function tryRestoreSavedAudioFolder(interactiveOnClick = false) {
+            if (typeof window.showDirectoryPicker !== "function") {
+                updateAudioFolderUI("Browser folder API unsupported", false);
+                return;
+            }
+            const savedHandle = await loadSavedDirectoryHandleFromDB();
+            if (!savedHandle) {
+                updateAudioFolderUI("অডিও ফোল্ডার নির্বাচন করা হয়নি", false);
+                return;
+            }
+
+            localAudioDirHandle = savedHandle;
+            const granted = await ensureDirectoryPermission(savedHandle, false);
+            if (granted) {
+                const count = await indexAudioDirectory(savedHandle);
+                updateAudioFolderUI(`📂 ${savedHandle.name} (${count}টি অডিও)`, true);
+                renderWords();
+            } else {
+                updateAudioFolderUI(`📂 ${savedHandle.name} (ক্লিক করে অনুমতি দিন)`, false);
+                if (interactiveOnClick) {
+                    const reqOk = await ensureDirectoryPermission(savedHandle, true);
+                    if (reqOk) {
+                        const count = await indexAudioDirectory(savedHandle);
+                        updateAudioFolderUI(`📂 ${savedHandle.name} (${count}টি অডিও)`, true);
+                        renderWords();
+                    }
+                }
+            }
+        }
+
+        // Restore saved folder handle when page opens
+        tryRestoreSavedAudioFolder(false);
 
         function createEmptyWordBank() {
             const bank = {};
@@ -2311,158 +2517,130 @@
             return cleanEng.toUpperCase() + "-bn.mp3";
         }
 
-        function getAudioCandidateURLs(fileName, options = {}) {
+        function getCandidateFileNames(fileName, options = {}) {
             const { isBanglaMeaning = false, englishWord = "" } = options;
             const cleanName = String(fileName || "").trim();
             if (!cleanName) return [];
 
-            const urls = [];
+            const names = [];
+            const addName = (n) => {
+                const s = String(n || "").trim().toLowerCase();
+                if (s && !names.includes(s)) names.push(s);
+            };
 
             if (isBanglaMeaning && englishWord) {
                 const rawEng = String(englishWord).trim();
                 const capEng = formatEnglishCapitalized(rawEng);
-                const bnVariants = [
-                    rawEng.toUpperCase() + "-bn.mp3",
-                    rawEng.toLowerCase() + "-bn.mp3",
-                    capEng + "-bn.mp3",
-                    rawEng + "-bn.mp3"
-                ];
-                bnVariants.forEach(v => {
-                    const url = "audio/" + encodeURIComponent(v);
-                    if (!urls.includes(url)) urls.push(url);
+                AUDIO_EXTENSIONS.forEach(ext => {
+                    addName(rawEng.toUpperCase() + "-bn" + ext);
+                    addName(rawEng.toLowerCase() + "-bn" + ext);
+                    addName(capEng + "-bn" + ext);
+                    addName(rawEng + "-bn" + ext);
                 });
-                return urls;
+                return names;
             }
 
             const dotIdx = cleanName.lastIndexOf(".");
             const baseName = (dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName).trim();
             const ext = dotIdx > 0 ? cleanName.slice(dotIdx).toLowerCase() : ".mp3";
 
-            const hasNonAscii = /[^\u0000-\u007F]/.test(baseName);
-            let variants = [];
+            const capBase = formatEnglishCapitalized(baseName);
+            const altWao1 = baseName.replace(/ওয়া/g, "ওয়া");
+            const altWao2 = baseName.replace(/ওয়া/g, "ওয়া");
 
-            if (hasNonAscii) {
-                const altWao1 = baseName.replace(/ওয়া/g, "ওয়া");
-                const altWao2 = baseName.replace(/ওয়া/g, "ওয়া");
-                const rawList = [
-                    baseName,
-                    baseName.normalize("NFC"),
-                    baseName.normalize("NFD"),
-                    altWao1,
-                    altWao1.normalize("NFC"),
-                    altWao1.normalize("NFD"),
-                    altWao2,
-                    altWao2.normalize("NFC"),
-                    altWao2.normalize("NFD")
-                ];
-                variants = rawList.map(b => b.trim() + ext);
-            } else {
-                const capBase = formatEnglishCapitalized(baseName);
-                variants = [
-                    capBase + ext,
-                    cleanName,
-                    baseName + ext,
-                    baseName.toLowerCase() + ext,
-                    baseName.toUpperCase() + ext
-                ];
-            }
+            const bases = [
+                capBase,
+                baseName,
+                baseName.normalize("NFC"),
+                baseName.normalize("NFD"),
+                altWao1,
+                altWao1.normalize("NFC"),
+                altWao2,
+                altWao2.normalize("NFC")
+            ];
 
-            variants.forEach(v => {
-                if (!v) return;
-                const url = "audio/" + encodeURIComponent(v);
-                if (!urls.includes(url)) {
-                    urls.push(url);
-                }
+            bases.forEach(b => {
+                if (!b) return;
+                addName(b + ext);
+                AUDIO_EXTENSIONS.forEach(e => addName(b + e));
             });
 
-            return urls;
+            addName(cleanName);
+            return names;
         }
 
-        function checkAudioUrlExists(url) {
-            if (verifiedAudioExistsCache.has(url)) {
-                return Promise.resolve(verifiedAudioExistsCache.get(url));
+        async function resolveLocalAudioObjectURL(fileName, options = {}) {
+            if (!localAudioDirHandle) return null;
+
+            const permitted = await ensureDirectoryPermission(localAudioDirHandle, false);
+            if (!permitted) return null;
+
+            if (indexedAudioFileHandles.size === 0) {
+                await indexAudioDirectory(localAudioDirHandle);
             }
-            return new Promise((resolve) => {
-                const testAudio = new Audio();
-                let settled = false;
-                const finish = (exists) => {
-                    if (settled) return;
-                    settled = true;
-                    verifiedAudioExistsCache.set(url, exists);
-                    testAudio.src = "";
-                    resolve(exists);
-                };
-                testAudio.preload = "metadata";
-                testAudio.onloadedmetadata = () => finish(true);
-                testAudio.oncanplaythrough = () => finish(true);
-                testAudio.onerror = () => finish(false);
-                setTimeout(() => finish(false), 1800);
-                testAudio.src = url;
-            });
+
+            const candidateNames = getCandidateFileNames(fileName, options);
+            for (const cand of candidateNames) {
+                const fileHandle = indexedAudioFileHandles.get(cand);
+                if (!fileHandle) continue;
+
+                if (objectUrlCache.has(cand)) {
+                    return objectUrlCache.get(cand);
+                }
+
+                try {
+                    const file = await fileHandle.getFile();
+                    const objUrl = URL.createObjectURL(file);
+                    objectUrlCache.set(cand, objUrl);
+                    return objUrl;
+                } catch (e) {}
+            }
+
+            return null;
         }
 
         async function hasAvailableBanglaMeaningAudio(meaningFile, englishWord) {
-            const candidates = getAudioCandidateURLs(meaningFile, {
+            const url = await resolveLocalAudioObjectURL(meaningFile, {
                 isBanglaMeaning: true,
                 englishWord
             });
-            if (candidates.length === 0) return false;
-
-            for (const url of candidates) {
-                const ok = await checkAudioUrlExists(url);
-                if (ok) return true;
-            }
-            return false;
+            return Boolean(url);
         }
 
-        function playAudioFromCandidates(candidates, onEndedCallback = null, onFailCallback = null) {
-            if (!Array.isArray(candidates) || candidates.length === 0) {
+        function playAudioURL(url, onEndedCallback = null, onFailCallback = null) {
+            if (!url) {
                 if (typeof onFailCallback === "function") onFailCallback();
                 return null;
             }
 
-            let idx = 0;
-            let activeEl = null;
+            const audio = new Audio(url);
+            let failed = false;
 
-            function attemptNext() {
-                if (idx >= candidates.length) {
-                    if (typeof onFailCallback === "function") onFailCallback();
-                    return;
+            const handleFail = () => {
+                if (failed) return;
+                failed = true;
+                if (typeof onFailCallback === "function") onFailCallback();
+            };
+
+            audio.onerror = handleFail;
+            audio.onended = () => {
+                if (!failed && typeof onEndedCallback === "function") {
+                    onEndedCallback(audio);
                 }
+            };
 
-                const url = candidates[idx++];
-                const audio = new Audio(url);
-                activeEl = audio;
-
-                let moved = false;
-                const goNext = () => {
-                    if (moved) return;
-                    moved = true;
-                    attemptNext();
-                };
-
-                audio.onerror = goNext;
-                audio.onended = () => {
-                    if (typeof onEndedCallback === "function") {
-                        onEndedCallback(audio);
-                    }
-                };
-
-                const playPromise = audio.play();
-                if (playPromise && typeof playPromise.catch === "function") {
-                    playPromise.catch(() => {
-                        goNext();
-                    });
-                }
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch(() => {
+                    handleFail();
+                });
             }
 
-            attemptNext();
             return {
                 pause: () => {
-                    if (activeEl) {
-                        activeEl.pause();
-                        activeEl.currentTime = 0;
-                    }
+                    failed = true;
+                    audio.pause();
+                    audio.currentTime = 0;
                 }
             };
         }
@@ -2476,24 +2654,33 @@
                 .replace(/'/g, "&#039;");
         }
 
-        function playMeaningAudio(fileName, englishWord = "") {
+        async function playMeaningAudio(fileName, englishWord = "") {
             if (currentMeaningAudio) {
                 currentMeaningAudio.pause();
                 currentMeaningAudio = null;
             }
-            const candidates = getAudioCandidateURLs(fileName, {
+
+            if (!localAudioDirHandle) {
+                await tryRestoreSavedAudioFolder(true);
+            }
+
+            const url = await resolveLocalAudioObjectURL(fileName, {
                 isBanglaMeaning: Boolean(englishWord),
                 englishWord
             });
-            if (candidates.length === 0) return;
+            if (!url) return;
 
-            currentMeaningAudio = playAudioFromCandidates(candidates, null, null);
+            currentMeaningAudio = playAudioURL(url, null, null);
         }
 
-        function startSingleWordLoop(englishFile, meaningFile, id, englishWord = "") {
+        async function startSingleWordLoop(englishFile, meaningFile, id, englishWord = "") {
             if (currentAudio) {
                 currentAudio.pause();
                 currentAudio = null;
+            }
+
+            if (!localAudioDirHandle) {
+                await tryRestoreSavedAudioFolder(true);
             }
 
             activeLoopId = id;
@@ -2507,25 +2694,30 @@
             playLoopSequence(englishFile, meaningFile, id, englishWord);
         }
 
-        function playLoopSequence(englishFile, meaningFile, id, englishWord = "") {
+        async function playLoopSequence(englishFile, meaningFile, id, englishWord = "") {
             if (activeLoopId !== id) return;
 
-            const engCandidates = getAudioCandidateURLs(englishFile);
-            if (engCandidates.length === 0) {
+            const engUrl = await resolveLocalAudioObjectURL(englishFile);
+            if (activeLoopId !== id) return;
+
+            if (!engUrl) {
                 stopSingleWordLoop();
                 return;
             }
 
-            const playMeaningPart = () => {
+            const playMeaningPart = async () => {
                 if (activeLoopId !== id) return;
 
-                const meanCandidates = meaningFile
-                    ? getAudioCandidateURLs(meaningFile, {
+                const meanUrl = meaningFile
+                    ? await resolveLocalAudioObjectURL(meaningFile, {
                         isBanglaMeaning: Boolean(englishWord),
                         englishWord
                     })
-                    : [];
-                if (meanCandidates.length === 0) {
+                    : null;
+
+                if (activeLoopId !== id) return;
+
+                if (!meanUrl) {
                     if (activeLoopId === id) {
                         increaseCount(id);
                         playLoopSequence(englishFile, meaningFile, id, englishWord);
@@ -2533,8 +2725,8 @@
                     return;
                 }
 
-                currentAudio = playAudioFromCandidates(
-                    meanCandidates,
+                currentAudio = playAudioURL(
+                    meanUrl,
                     () => {
                         if (activeLoopId === id) {
                             increaseCount(id);
@@ -2550,8 +2742,8 @@
                 );
             };
 
-            currentAudio = playAudioFromCandidates(
-                engCandidates,
+            currentAudio = playAudioURL(
+                engUrl,
                 playMeaningPart,
                 () => {
                     if (activeLoopId === id) {
