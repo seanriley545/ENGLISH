@@ -194,17 +194,141 @@
             margin: 0 auto 12px;
             display: flex;
             align-items: center;
-            justify-content: flex-end;
+            justify-content: space-between;
             flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .top-bar-left-group,
+        .top-bar-right-group {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* Compact Practice Option */
+        .practice-widget-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            background: #ffffff;
+            border: 1px solid #d0d5dd;
+            border-radius: 7px;
+            overflow: hidden;
+        }
+
+        .practice-done-btn {
+            border: none;
+            background: #ffffff;
+            color: #333;
+            font-size: 12.5px;
+            font-weight: bold;
+            padding: 6px 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .practice-done-btn:hover {
+            background: #f1f3f5;
+        }
+
+        .practice-done-btn.is-done {
+            background: #e6f4ea;
+            color: #137333;
+        }
+
+        .practice-history-btn {
+            border: none;
+            border-left: 1px solid #e1e5ea;
+            background: #f8f9fa;
+            color: #444;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 6px 9px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .practice-history-btn:hover {
+            background: #e9ecef;
+        }
+
+        .practice-history-popover {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            width: 280px;
+            background: #ffffff;
+            border: 1px solid #d0d5dd;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.14);
+            padding: 12px;
+            z-index: 200;
+            display: none;
+        }
+
+        .practice-history-popover.open {
+            display: block;
+        }
+
+        .practice-popover-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #eceff3;
+            font-size: 13px;
+            font-weight: bold;
+            color: #111;
+        }
+
+        .practice-total-pill {
+            background: #e6f4ea;
+            color: #137333;
+            font-size: 11.5px;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        .practice-history-list {
+            max-height: 210px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 12.5px;
+        }
+
+        .practice-history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f9fafb;
+            border: 1px solid #eef1f4;
+            padding: 6px 8px;
+            border-radius: 6px;
+            color: #222;
+        }
+
+        .practice-history-empty {
+            text-align: center;
+            color: #777;
+            font-size: 12px;
+            padding: 14px 6px;
         }
 
         .audio-folder-btn {
-            padding: 7px 12px;
+            padding: 6px 11px;
             border: 1px solid #cfd6dd;
             border-radius: 7px;
             background: #ffffff;
             color: #222;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: bold;
             cursor: pointer;
             transition: all 0.15s ease;
@@ -220,22 +344,19 @@
             color: #137333;
         }
 
-        .audio-folder-status {
-            font-size: 12px;
+        .audio-folder-mini-note {
+            font-size: 11.5px;
             font-weight: bold;
-            color: #555;
-            background: #eef1f4;
-            padding: 6px 10px;
-            border-radius: 6px;
+            color: #666;
         }
 
         .cloud-btn.danger {
-            padding: 7px 14px;
+            padding: 6px 13px;
             border: none;
             border-radius: 7px;
             background: #a94442;
             color: #fff;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: bold;
             cursor: pointer;
         }
@@ -1140,11 +1261,33 @@
     <!-- ================= MAIN APP (VISIBLE AFTER LOGIN) ================= -->
     <div id="mainAppSection" class="app-shell" style="display: none;">
 
-        <div class="app-top-bar" style="gap: 10px;">
-            <span id="audioFolderStatus" class="audio-folder-status">অডিও ফোল্ডার নির্বাচন করা হয়নি</span>
-            <button type="button" id="selectAudioFolderBtn" class="audio-folder-btn" onclick="selectLocalAudioFolder()">📁 Audio Folder</button>
-            <span id="cloudSyncBadge" style="display: none; font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; background: #e9ecef; color: #333;"></span>
-            <button type="button" class="cloud-btn danger" onclick="handleLogout()">Logout</button>
+        <div class="app-top-bar">
+            <div class="top-bar-left-group">
+                <div class="practice-widget-wrap" id="practiceWidgetWrap">
+                    <button type="button" id="todayPracticeDoneBtn" class="practice-done-btn" onclick="toggleTodayPracticeDone()">
+                        <span id="todayPracticeIcon">☐</span>
+                        <span>Today Practice Done</span>
+                    </button>
+                    <button type="button" id="practiceHistoryToggleBtn" class="practice-history-btn" title="প্র্যাক্টিস হিস্ট্রি দেখুন" onclick="togglePracticeHistoryPopover(event)">
+                        📅 <span id="practiceTotalDaysMini">0d</span>
+                    </button>
+
+                    <div class="practice-history-popover" id="practiceHistoryPopover" onclick="event.stopPropagation()">
+                        <div class="practice-popover-header">
+                            <span>Practice History</span>
+                            <span class="practice-total-pill" id="practiceTotalBadge">মোট ০ দিন</span>
+                        </div>
+                        <div class="practice-history-list" id="practiceHistoryList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="top-bar-right-group">
+                <span id="audioFolderMiniNote" class="audio-folder-mini-note"></span>
+                <button type="button" id="selectAudioFolderBtn" class="audio-folder-btn" onclick="selectLocalAudioFolder()">📁 Audio Folder</button>
+                <span id="cloudSyncBadge" style="display: none; font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; background: #e9ecef; color: #333;"></span>
+                <button type="button" class="cloud-btn danger" onclick="handleLogout()">Logout</button>
+            </div>
         </div>
 
         <div class="workspace-layout">
@@ -1254,7 +1397,7 @@
         const TOTAL_PHRASES = 10;
         const DAY_MS = 24 * 60 * 60 * 1000;
         const YELLOW_CYCLE_DAYS = 7;
-        const STORAGE_SCHEMA_VERSION = "v7_firestore_size_safe_and_pinned";
+        const STORAGE_SCHEMA_VERSION = "v8_practice_history_and_compact_folder";
 
         function formatEnglishCapitalized(text) {
             return String(text || "")
@@ -1321,6 +1464,134 @@
         let wordSpellingStates = {};
         let customWordData = "";
         let deletedWords = [];
+        // Map of "YYYY-MM-DD" -> { date: "YYYY-MM-DD", time: "HH:MM AM/PM", updatedAt: ISO }
+        let practiceDays = {};
+
+        /* ================= TODAY PRACTICE DONE & HISTORY ================= */
+        function getLocalDateKey(d = new Date()) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatDisplayDateBn(dateKey) {
+            const parts = String(dateKey || "").split("-");
+            if (parts.length !== 3) return dateKey;
+            const year = parseInt(parts[0], 10);
+            const monthIdx = parseInt(parts[1], 10) - 1;
+            const day = parseInt(parts[2], 10);
+            const dt = new Date(year, monthIdx, day);
+            if (isNaN(dt.getTime())) return dateKey;
+            const monthsBn = [
+                "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+                "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"
+            ];
+            return `${day} ${monthsBn[monthIdx] || ""} ${year}`;
+        }
+
+        function sanitizePracticeDaysMap(raw) {
+            if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+            const clean = {};
+            for (const [k, v] of Object.entries(raw)) {
+                const key = String(k || "").trim();
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !v) continue;
+                if (typeof v === "object") {
+                    clean[key] = {
+                        date: key,
+                        time: String(v.time || "").trim(),
+                        updatedAt: String(v.updatedAt || "")
+                    };
+                } else if (v === true) {
+                    clean[key] = { date: key, time: "", updatedAt: "" };
+                }
+            }
+            return clean;
+        }
+
+        function renderPracticeUI() {
+            const todayKey = getLocalDateKey();
+            const isDoneToday = Boolean(practiceDays[todayKey]);
+            const sortedDates = Object.keys(practiceDays).sort((a, b) => b.localeCompare(a));
+            const totalDays = sortedDates.length;
+
+            const doneBtn = document.getElementById("todayPracticeDoneBtn");
+            const iconEl = document.getElementById("todayPracticeIcon");
+            const miniEl = document.getElementById("practiceTotalDaysMini");
+            const badgeEl = document.getElementById("practiceTotalBadge");
+            const listEl = document.getElementById("practiceHistoryList");
+
+            if (doneBtn) {
+                doneBtn.classList.toggle("is-done", isDoneToday);
+            }
+            if (iconEl) {
+                iconEl.textContent = isDoneToday ? "☑" : "☐";
+            }
+            if (miniEl) {
+                miniEl.textContent = `${totalDays}d`;
+            }
+            if (badgeEl) {
+                badgeEl.textContent = `মোট ${totalDays} দিন`;
+            }
+            if (listEl) {
+                listEl.innerHTML = "";
+                if (sortedDates.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "practice-history-empty";
+                    empty.textContent = "এখনো কোনো প্র্যাক্টিস রেকর্ড নেই।";
+                    listEl.appendChild(empty);
+                } else {
+                    sortedDates.forEach((dk, idx) => {
+                        const entry = practiceDays[dk] || {};
+                        const row = document.createElement("div");
+                        row.className = "practice-history-item";
+
+                        const leftSpan = document.createElement("span");
+                        leftSpan.textContent = `${sortedDates.length - idx}. ${formatDisplayDateBn(dk)}`;
+
+                        const rightSpan = document.createElement("span");
+                        rightSpan.style.cssText = "font-size:11px; color:#666; font-weight:bold;";
+                        rightSpan.textContent = dk === todayKey ? `আজ${entry.time ? " • " + entry.time : ""}` : (entry.time || "Done");
+
+                        row.appendChild(leftSpan);
+                        row.appendChild(rightSpan);
+                        listEl.appendChild(row);
+                    });
+                }
+            }
+        }
+
+        function toggleTodayPracticeDone() {
+            if (!activeAccountUid) return;
+            const todayKey = getLocalDateKey();
+            if (practiceDays[todayKey]) {
+                delete practiceDays[todayKey];
+            } else {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                practiceDays[todayKey] = {
+                    date: todayKey,
+                    time: timeStr,
+                    updatedAt: now.toISOString()
+                };
+            }
+            renderPracticeUI();
+            persistAllState(true, true);
+        }
+
+        function togglePracticeHistoryPopover(event) {
+            if (event) event.stopPropagation();
+            const pop = document.getElementById("practiceHistoryPopover");
+            if (!pop) return;
+            pop.classList.toggle("open");
+        }
+
+        document.addEventListener("click", () => {
+            const pop = document.getElementById("practiceHistoryPopover");
+            if (pop && pop.classList.contains("open")) {
+                pop.classList.remove("open");
+            }
+        });
 
         /* ================= LOCAL PC AUDIO FOLDER SYSTEM (FILE SYSTEM ACCESS API) ================= */
         const AUDIO_HANDLE_DB_NAME = "english_words_local_audio_db";
@@ -1329,9 +1600,7 @@
         const AUDIO_EXTENSIONS = [".mp3", ".wav", ".ogg", ".m4a", ".aac", ".webm", ".flac"];
 
         let localAudioDirHandle = null;
-        // Map of normalized lowercase filename -> FileSystemFileHandle
         let indexedAudioFileHandles = new Map();
-        // Cache of created object URLs by file key
         const objectUrlCache = new Map();
 
         function openAudioHandleDB() {
@@ -1378,13 +1647,12 @@
             }
         }
 
-        function updateAudioFolderUI(statusText, isConnected = false) {
-            const statusEl = document.getElementById("audioFolderStatus");
+        function updateAudioFolderUI(miniNoteText, isConnected = false) {
+            const miniNoteEl = document.getElementById("audioFolderMiniNote");
             const btnEl = document.getElementById("selectAudioFolderBtn");
-            if (statusEl) {
-                statusEl.textContent = statusText;
-                statusEl.style.background = isConnected ? "#e6f4ea" : "#eef1f4";
-                statusEl.style.color = isConnected ? "#137333" : "#555";
+            if (miniNoteEl) {
+                miniNoteEl.textContent = miniNoteText || "";
+                miniNoteEl.style.color = isConnected ? "#137333" : "#666";
             }
             if (btnEl) {
                 btnEl.classList.toggle("connected", Boolean(isConnected));
@@ -1448,30 +1716,30 @@
                 const dirHandle = await window.showDirectoryPicker({ mode: "read" });
                 const granted = await ensureDirectoryPermission(dirHandle, true);
                 if (!granted) {
-                    updateAudioFolderUI("ফোল্ডারের অনুমতি দেওয়া হয়নি", false);
+                    updateAudioFolderUI("অনুমতি দেওয়া হয়নি", false);
                     return;
                 }
 
                 localAudioDirHandle = dirHandle;
                 await saveDirectoryHandleToDB(dirHandle);
                 const count = await indexAudioDirectory(dirHandle);
-                updateAudioFolderUI(`📂 ${dirHandle.name} (${count}টি অডিও)`, true);
+                updateAudioFolderUI(`${dirHandle.name} (${count})`, true);
                 renderWords();
             } catch (err) {
                 if (err && err.name === "AbortError") return;
                 console.error("Audio folder selection error:", err);
-                updateAudioFolderUI("ফোল্ডার খুলতে সমস্যা হয়েছে", false);
+                updateAudioFolderUI("সমস্যা হয়েছে", false);
             }
         }
 
         async function tryRestoreSavedAudioFolder(interactiveOnClick = false) {
             if (typeof window.showDirectoryPicker !== "function") {
-                updateAudioFolderUI("Browser folder API unsupported", false);
+                updateAudioFolderUI("", false);
                 return;
             }
             const savedHandle = await loadSavedDirectoryHandleFromDB();
             if (!savedHandle) {
-                updateAudioFolderUI("অডিও ফোল্ডার নির্বাচন করা হয়নি", false);
+                updateAudioFolderUI("", false);
                 return;
             }
 
@@ -1479,22 +1747,21 @@
             const granted = await ensureDirectoryPermission(savedHandle, false);
             if (granted) {
                 const count = await indexAudioDirectory(savedHandle);
-                updateAudioFolderUI(`📂 ${savedHandle.name} (${count}টি অডিও)`, true);
+                updateAudioFolderUI(`${savedHandle.name} (${count})`, true);
                 renderWords();
             } else {
-                updateAudioFolderUI(`📂 ${savedHandle.name} (ক্লিক করে অনুমতি দিন)`, false);
+                updateAudioFolderUI(`${savedHandle.name} (ক্লিক করুন)`, false);
                 if (interactiveOnClick) {
                     const reqOk = await ensureDirectoryPermission(savedHandle, true);
                     if (reqOk) {
                         const count = await indexAudioDirectory(savedHandle);
-                        updateAudioFolderUI(`📂 ${savedHandle.name} (${count}টি অডিও)`, true);
+                        updateAudioFolderUI(`${savedHandle.name} (${count})`, true);
                         renderWords();
                     }
                 }
             }
         }
 
-        // Restore saved folder handle when page opens
         tryRestoreSavedAudioFolder(false);
 
         function createEmptyWordBank() {
@@ -1561,6 +1828,7 @@
             wordSpellingStates = {};
             customWordData = "";
             deletedWords = [];
+            practiceDays = {};
             wordBankPhrases = createEmptyWordBank();
             lastPhraseSnapshot = JSON.stringify(wordBankPhrases);
             wordData = "";
@@ -1582,6 +1850,7 @@
                     wordSpellingStates: payload.wordSpellingStates || {},
                     customWordData: payload.customWordData || "",
                     deletedWords: payload.deletedWords || [],
+                    practiceDays: payload.practiceDays || {},
                     wordBankPhrases: payload.wordBankPhrases || createEmptyWordBank(),
                     counts: payload.counts || {}
                 }));
@@ -1816,6 +2085,7 @@
                 wordSpellingStates,
                 customWordData,
                 deletedWords,
+                practiceDays,
                 wordBankPhrases,
                 bankDataVersion: BANK_DATA_VERSION,
                 counts: getAllCountsMap()
@@ -3182,6 +3452,7 @@
             wordData = getCombinedWordData();
             updateTopTabsHighlight();
             document.getElementById("pageTitle").textContent = PAGE_TITLES[currentPage] || "English Words";
+            renderPracticeUI();
             processGroups();
             applySearchFilter();
             renderPhraseTabs();
@@ -3204,6 +3475,7 @@
                 ? d.customWordData.split("\n").map(l => normalizeWordLineCase(l)).join("\n")
                 : "";
             deletedWords = Array.isArray(d.deletedWords) ? [...d.deletedWords] : [];
+            practiceDays = sanitizePracticeDaysMap(d.practiceDays);
 
             const sanitizedBank = sanitizeWordBankObject(d.wordBankPhrases);
             const hasAnyBank = Object.values(sanitizedBank).some(arr => Array.isArray(arr) && arr.length > 0);
@@ -3398,6 +3670,18 @@
                 cleanCounts[cleanKey] = Number.isNaN(parsed) ? 0 : parsed;
             }
 
+            const rawPractice = safePayload.practiceDays && typeof safePayload.practiceDays === "object" ? safePayload.practiceDays : {};
+            const cleanPractice = {};
+            for (const [k, v] of Object.entries(rawPractice)) {
+                const key = String(k || "").trim();
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !v) continue;
+                cleanPractice[key] = {
+                    date: key,
+                    time: String((v && v.time) || ""),
+                    updatedAt: String((v && v.updatedAt) || "")
+                };
+            }
+
             return {
                 uid: String(activeUid || "").trim(),
                 email: String(activeEmail || "").trim(),
@@ -3409,6 +3693,7 @@
                 deletedWords: Array.isArray(safePayload.deletedWords)
                     ? safePayload.deletedWords.map((w) => String(w || "").trim()).filter(Boolean)
                     : [],
+                practiceDays: cleanPractice,
                 counts: cleanCounts,
                 updatedAt: new Date().toISOString()
             };
@@ -3491,6 +3776,7 @@
                         wordSpellingStates: {},
                         customWordData: "",
                         deletedWords: [],
+                        practiceDays: localSnap && localSnap.practiceDays ? localSnap.practiceDays : {},
                         wordBankPhrases: localSnap && localSnap.wordBankPhrases ? localSnap.wordBankPhrases : {},
                         counts: {}
                     };
